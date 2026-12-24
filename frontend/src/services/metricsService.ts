@@ -21,13 +21,8 @@ export interface RunEventPayload {
   engine?: 'instant' | 'linux' | null;
 }
 
-export async function reportRunEvent(payload: RunEventPayload): Promise<void> {
-  // Best-effort fire-and-forget.
-  try {
-    await api.post('/metrics/run', payload);
-  } catch {
-    // Telemetry must never break the user flow.
-  }
+export async function reportRunEvent(_payload: RunEventPayload): Promise<void> {
+  // Telemetry disabled in YYStudio Playground (no Velxio SaaS backend).
 }
 
 // ── Admin dashboard ──────────────────────────────────────────────────────────

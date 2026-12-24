@@ -251,7 +251,7 @@ export type BoardType = BoardKind;
 // BoardKind) and the fqbn each board declares. Removed rather than widened —
 // a fifth stale copy of "Velxio has four boards" is not worth keeping.
 
-export const DEFAULT_BOARD_POSITION = { x: 50, y: 50 };
+export const DEFAULT_BOARD_POSITION = { x: 215, y: 40 };
 export const ARDUINO_POSITION = DEFAULT_BOARD_POSITION;
 
 /** The level a pad's own pull gives it with nothing outside on it; none when it floats. */
@@ -2330,11 +2330,15 @@ function createSimulator(
   return sim;
 }
 
-// ── Default initial board (Arduino Uno — same as old behaviour) ───────────
-const INITIAL_BOARD_ID = 'arduino-uno';
+import { YY_EXAMPLES } from '../yystudio/examples';
+import { bindYYStoreBridge } from '../yystudio/storeBridge';
+
+// ── Default initial board (YYStudio ESP32-C3 TFT Devkit · MicroPython Sensor Lab) ─
+const INITIAL_YY_EXAMPLE = YY_EXAMPLES[0];
+const INITIAL_BOARD_ID = 'esp32-c3-tft-devkit';
 const INITIAL_BOARD: BoardInstance = {
   id: INITIAL_BOARD_ID,
-  boardKind: 'arduino-uno',
+  boardKind: 'esp32-c3-tft-devkit' as BoardKind,
   x: DEFAULT_BOARD_POSITION.x,
   y: DEFAULT_BOARD_POSITION.y,
   running: false,
@@ -2344,7 +2348,7 @@ const INITIAL_BOARD: BoardInstance = {
   serialLink: undefined,
   serialMonitorOpen: false,
   activeFileGroupId: `group-${INITIAL_BOARD_ID}`,
-  languageMode: 'arduino' as LanguageMode,
+  languageMode: 'micropython' as LanguageMode,
 };
 
 // ── Serial batching ───────────────────────────────────────────────────────
@@ -2946,26 +2950,9 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => {
     icReensureSerialHooks(id);
   }
 
-  const initialSim = createSimulator(
-    'arduino-uno',
-    initialPm,
-    (ch) => appendSerial(INITIAL_BOARD_ID, ch),
-    (baud, link) => {
-      set((s) => {
-        const boards = s.boards.map((b) =>
-          b.id === INITIAL_BOARD_ID
-            ? { ...b, serialBaudRate: nominalBaud(baud), serialLink: link }
-            : b,
-        );
-        const isActive = s.activeBoardId === INITIAL_BOARD_ID;
-        return { boards, ...(isActive ? { serialBaudRate: nominalBaud(baud) } : {}) };
-      });
-    },
-    getOscilloscopeCallback(INITIAL_BOARD_ID),
-  );
-  // Cross-board routing for the initial board is handled by the Interconnect
-  // (registered after the store is created — see bottom of this file).
-  if (initialSim) simulatorMap.set(INITIAL_BOARD_ID, initialSim);
+  // Initial ESP-EMU bridge is attached synchronously right after mountYYStudio()
+  // installs the EspEmuBridgeFactory (avoids ES module circular TDZ with Esp32Bridge).
+  const initialSim = null as ReturnType<typeof createSimulator>;
 
   // ── Legacy single-board PinManager (references initial board's pm) ───────
   const legacyPinManager = initialPm;
@@ -4992,9 +4979,14 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => {
       let runsOn = false;
 
       if (isEsp32Kind(board.boardKind)) {
-        // Reset ESP32: disconnect then reconnect the QEMU bridge
         const esp32Bridge = getEsp32Bridge(boardId);
-        if (esp32Bridge?.connected) {
+        const emuReset = (esp32Bridge as { triggerHardwareReset?: () => void } | undefined)
+          ?.triggerHardwareReset;
+        if (esp32Bridge?.connected && typeof emuReset === 'function') {
+          useOscilloscopeStore.getState().boardStarted(boardId);
+          emuReset.call(esp32Bridge);
+          runsOn = true;
+        } else if (esp32Bridge?.connected) {
           esp32Bridge.disconnect();
           setTimeout(() => {
             // Run was pressed meanwhile, or the board is gone or has another bridge
@@ -5109,7 +5101,7 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => {
     },
 
     // ── Legacy single-board API ───────────────────────────────────────────
-    boardType: 'arduino-uno',
+    boardType: INITIAL_BOARD.boardKind,
     boardPosition: { ...DEFAULT_BOARD_POSITION },
     simulator: initialSim,
     pinManager: legacyPinManager,
@@ -5508,51 +5500,23 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => {
     // and the LED's update() loop never sees the diode current — the
     // node voltage is correct (the user sees ~1.84V on the wire) but the
     // visual brightness stays at zero. Underscore is safe.
-    components: [
-      {
-        id: 'led_builtin',
-        metadataId: 'led',
-        x: 380,
-        y: 100,
-        properties: { color: 'red' },
-      },
-      {
-        id: 'r_builtin',
-        metadataId: 'resistor',
-        x: 240,
-        y: 130,
-        properties: { value: '220' },
-      },
-    ],
+    components: INITIAL_YY_EXAMPLE.components.map((c) => ({
+      id: c.id,
+      metadataId: c.type,
+      x: c.x,
+      y: c.y,
+      properties: { ...c.properties },
+    })),
 
     hydrationSeq: 0,
 
-    wires: [
-      // Pin 13 → resistor pin 1 (current-limiting side).
-      {
-        id: 'wire_builtin_pin13',
-        start: { componentId: 'arduino-uno', pinName: '13', x: 0, y: 0 },
-        end: { componentId: 'r_builtin', pinName: '1', x: 0, y: 0 },
-        waypoints: [],
-        color: '#22c55e',
-      },
-      // Resistor pin 2 → LED anode.
-      {
-        id: 'wire_builtin_anode',
-        start: { componentId: 'r_builtin', pinName: '2', x: 0, y: 0 },
-        end: { componentId: 'led_builtin', pinName: 'A', x: 0, y: 0 },
-        waypoints: [],
-        color: '#22c55e',
-      },
-      // LED cathode → GND.
-      {
-        id: 'wire_builtin_cathode',
-        start: { componentId: 'led_builtin', pinName: 'C', x: 0, y: 0 },
-        end: { componentId: 'arduino-uno', pinName: 'GND.1', x: 0, y: 0 },
-        waypoints: [],
-        color: '#000000',
-      },
-    ],
+    wires: INITIAL_YY_EXAMPLE.wires.map((w) => ({
+      id: w.id,
+      start: { componentId: w.start.componentId, pinName: w.start.pinName, x: 0, y: 0 },
+      end: { componentId: w.end.componentId, pinName: w.end.pinName, x: 0, y: 0 },
+      waypoints: [],
+      color: w.color,
+    })),
     selectedWireId: null,
     wireInProgress: null,
 
@@ -6804,8 +6768,21 @@ setInterconnectRuntime({
   },
 });
 
-// Bind the initial Arduino Uno that ships with the store.
-icBindBoard(INITIAL_BOARD_ID, 'arduino-uno');
+// Bind the initial YYStudio ESP32-C3 TFT Devkit board.
+bindYYStoreBridge({
+  getState: () => {
+    const s = useSimulatorStore.getState();
+    return {
+      components: s.components,
+      wires: s.wires,
+      activeBoardId: s.activeBoardId,
+      boards: s.boards,
+    };
+  },
+  resetBoard: (boardId) => useSimulatorStore.getState().resetBoard(boardId),
+  rebuildEsp32Bridge: (boardId) => useSimulatorStore.getState().rebuildEsp32Bridge(boardId),
+});
+icBindBoard(INITIAL_BOARD_ID, INITIAL_BOARD.boardKind);
 icUpdateWires(useSimulatorStore.getState().wires);
 
 // React to a change of the circuit from any source (drag, import, setState,

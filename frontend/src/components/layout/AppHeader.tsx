@@ -9,6 +9,7 @@ import { useLocalizedHref, useCurrentLocale } from '../../i18n/useLocalizedNavig
 import { blogUrlFor } from '../../i18n/path';
 import { trackVisitGitHub, trackVisitDiscord } from '../../utils/analytics';
 import { applyStripLayout, STRIP_BELOW_CLASS } from './headerStripFit';
+import { yyDocsUrl } from '../../yystudio/paths';
 import './LanguageSwitcher.css';
 
 const GITHUB_URL = 'https://github.com/davidmonterocrespo24/velxio';
@@ -147,9 +148,38 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ editorMenu, editorToolbar 
               <rect x="9" y="9" width="6" height="6" />
               <path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4" />
             </svg>
-            <Link to={localize('/')} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <span className="header-title">Velxio</span>
+            <Link to={localize('/')} style={{ textDecoration: 'none', color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="header-title">YYStudio Playground</span>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  padding: '2px 6px',
+                  borderRadius: 999,
+                  background: 'rgba(56, 189, 248, 0.16)',
+                  color: '#38bdf8',
+                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                  letterSpacing: '0.03em',
+                }}
+              >
+                ESP-EMU
+              </span>
             </Link>
+            <a
+              href={yyDocsUrl()}
+              style={{
+                fontSize: 11,
+                color: 'var(--wb-10)',
+                textDecoration: 'none',
+                marginLeft: 8,
+                padding: '2px 6px',
+                borderRadius: 4,
+                border: '1px solid var(--wb-7)',
+              }}
+              title="Back to YYStudio Hardware Docs"
+            >
+              Docs ↗
+            </a>
           </div>
 
           {/* Main nav links (web only). The Tauri desktop build hides

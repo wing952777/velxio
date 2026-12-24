@@ -1,3 +1,4 @@
+import './yystudio/bootstrap';
 import { createRoot } from 'react-dom/client';
 import { loader } from '@monaco-editor/react';
 import './index.css';

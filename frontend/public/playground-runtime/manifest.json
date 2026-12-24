@@ -1,0 +1,33 @@
+{
+  "project": "Espressif ESP-EMU",
+  "repository": "https://github.com/espressif/esp-emulator",
+  "sourceReference": "1a848572c733ecbb6aaaac96d7f43b1194832a11",
+  "retrievedAt": "2026-11-13",
+  "note": "Published browser assets are pinned by SHA-256; sourceReference identifies the repository at retrieval, not a verified binary build revision.",
+  "files": [
+    {
+      "path": "worker.js",
+      "url": "https://espressif.github.io/esp-emulator/worker.js",
+      "bytes": 10561,
+      "sha256": "01f4e94cb23d7c415f3de9cdeace440edf1dc7ee14adc98662aa95ec2d4ec38a"
+    },
+    {
+      "path": "pkg/esp_emu.js",
+      "url": "https://espressif.github.io/esp-emulator/pkg/esp_emu.js",
+      "bytes": 53740,
+      "sha256": "b72083d3afc77c234aa7fde82d523a8f689f2b774eca6af292ed5b7cc7fdeefd"
+    },
+    {
+      "path": "pkg/esp_emu_bg.wasm",
+      "url": "https://espressif.github.io/esp-emulator/pkg/esp_emu_bg.wasm",
+      "bytes": 5511221,
+      "sha256": "ad60fb5a85be9905c44b82944d8fd971b8bd71c9dd794277c1f5d44fda0918f5"
+    },
+    {
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/espressif/esp-emulator/1a848572c733ecbb6aaaac96d7f43b1194832a11/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}

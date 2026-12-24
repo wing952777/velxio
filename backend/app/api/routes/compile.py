@@ -654,7 +654,7 @@ class CompileRequest(BaseModel):
     files: list[SketchFile] | None = None
     # Legacy single-file API (kept for backward compat)
     code: str | None = None
-    board_fqbn: str = "arduino:avr:uno"
+    board_fqbn: str = "esp32:esp32:esp32c3"
     # Optional: associate this compile with a project for analytics
     project_id: str | None = None
     # Optional: the editor's BoardKind (e.g. 'badger-2350'). Purely for

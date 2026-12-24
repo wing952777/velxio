@@ -46,23 +46,9 @@ interface BoardTab {
 }
 
 const BOARD_TABS: BoardTab[] = [
-  { id: 'all', label: 'All', color: '#ffffff', bg: '#444444' },
-  { id: 'retro', label: 'Retro', color: '#1a1a1a', bg: '#e0a82e' },
-  { id: 'arduino-uno', label: 'Arduino Uno', color: '#ffffff', bg: '#007acc' },
-  { id: 'arduino-nano', label: 'Arduino Nano', color: '#ffffff', bg: '#0055aa' },
-  { id: 'arduino-mega', label: 'Arduino Mega', color: '#ffffff', bg: '#003388' },
-  { id: 'raspberry-pi-pico', label: 'Pico', color: '#ffffff', bg: '#c11c31' },
-  { id: 'pi-pico-w', label: 'Pico W (Wi-Fi)', color: '#ffffff', bg: '#8c0e1e' },
-  { id: 'esp32', label: 'ESP32 (Xtensa)', color: '#ffffff', bg: '#e77d11' },
-  { id: 'esp32-cam', label: 'ESP32-CAM', color: '#ffffff', bg: '#d35400' },
-  { id: 'esp32-s3', label: 'ESP32-S3 (Xtensa)', color: '#ffffff', bg: '#b3540e' },
-  { id: 'esp32-c3', label: 'ESP32-C3 (RISC-V)', color: '#ffffff', bg: '#27ae60' },
-  { id: 'stm32-bluepill', label: 'STM32 Blue Pill', color: '#ffffff', bg: '#0a7ea4' },
-  { id: 'stm32-blackpill', label: 'STM32 Black Pill', color: '#ffffff', bg: '#2d3436' },
-  { id: 'attiny85', label: 'ATtiny85', color: '#ffffff', bg: '#5d4037' },
-  { id: 'multi', label: 'Multi-Board', color: '#ffffff', bg: '#7b2d8b' },
-  { id: 'analog', label: 'Analog', color: '#ffffff', bg: '#0ea5a5' },
-  { id: 'digital', label: 'Digital', color: '#ffffff', bg: '#6366f1' },
+  { id: 'all', label: 'All YYStudio', color: '#ffffff', bg: '#444444' },
+  { id: 'esp32-c3-tft-devkit', label: 'ESP32-C3 TFT Devkit', color: '#ffffff', bg: '#0284c7' },
+  { id: 'spark-c3', label: 'Spark-C3', color: '#ffffff', bg: '#16a34a' },
 ];
 
 /** The "Retro" tab is tag-based (not board-kind based) so it can collect the

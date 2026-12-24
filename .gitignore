@@ -199,3 +199,7 @@ backend/.venv/*
 # never land in the OSS repo. (micropython-*.bin are the legitimate OSS firmwares.)
 frontend/public/firmware/esp32*-rom.bin
 frontend/public/firmware/esp32*-drom.bin
+
+# YYStudio Playground local state & postinstall Monaco mirror
+.playground-workspace/
+frontend/public/monaco/

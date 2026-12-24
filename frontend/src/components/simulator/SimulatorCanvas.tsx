@@ -266,6 +266,7 @@ function carrySeatedRunningBoard(
 
 /** Check if a board kind is an ESP32-family board. */
 function isEsp32Kind(kind: BoardKind): boolean {
+  if (getProBoard(kind)?.esp32Family !== undefined) return true;
   return (
     kind.startsWith('esp32') ||
     kind === 'xiao-esp32-s3' ||

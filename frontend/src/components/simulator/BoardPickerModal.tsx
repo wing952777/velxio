@@ -1,45 +1,12 @@
 import { BoardFallbackIcon } from '../ui/CustomIcons';
-import React from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { BoardKind } from '../../types/board';
 import { BOARD_KIND_LABELS } from '../../types/board';
+import { getProBoard } from '../../lib/proBoardRegistry';
+import { YY_BOARD_KINDS } from '../../yystudio/catalog';
 
-/** Neutral chip glyph for overlay-registered boards without a bespoke icon. */
-const PRO_FALLBACK_ICON = (
-  <BoardFallbackIcon />
-);
-
-
-const BOARD_DESCRIPTIONS: Record<BoardKind, string> = {
-  'arduino-uno': '8-bit AVR, 32KB flash, 14 digital I/O',
-  'arduino-nano': 'Compact 8-bit AVR, same as Uno',
-  'arduino-mega': '8-bit AVR, 256KB flash, 54 digital I/O',
-  'raspberry-pi-pico': 'RP2040 dual-core Cortex-M0+',
-  'raspberry-pi-3': 'ARM64 Cortex-A53 quad-core, Linux/Python (QEMU)',
-  'raspberry-pi-4': 'ARM64 Cortex-A72 quad-core, Linux/Python (QEMU)',
-  'raspberry-pi-5': 'ARM64 Cortex-A76 quad-core + RP1 I/O, Linux/Python (QEMU)',
-  esp32: 'Xtensa LX6 dual-core, WiFi+BT, 34 GPIO (QEMU)',
-  'esp32-s3': 'Xtensa LX7 dual-core, WiFi+BT, AI accel (QEMU)',
-  'esp32-c3': 'RISC-V single-core, WiFi+BLE, 22 GPIO (QEMU)',
-  'stm32-bluepill': 'STM32F103C8 Cortex-M3, 64KB flash, 37 GPIO',
-  'stm32-blackpill': 'STM32F411CE Cortex-M4, 512KB flash, 36 GPIO',
-};
-
-const BOARD_ICON: Record<BoardKind, string> = {
-  'arduino-uno': '⬤',
-  'arduino-nano': '▪',
-  'arduino-mega': '▬',
-  'raspberry-pi-pico': '◆',
-  'raspberry-pi-3': '⬛',
-  'raspberry-pi-4': '⬛',
-  'raspberry-pi-5': '⬛',
-  esp32: '⬡',
-  'esp32-s3': '⬡',
-  'esp32-c3': '⬡',
-  'stm32-bluepill': '◈',
-  'stm32-blackpill': '◈',
-};
+const PRO_FALLBACK_ICON = <BoardFallbackIcon />;
 
 interface BoardPickerModalProps {
   isOpen: boolean;
@@ -47,27 +14,12 @@ interface BoardPickerModalProps {
   onSelectBoard: (kind: BoardKind) => void;
 }
 
-const BOARDS: BoardKind[] = [
-  'arduino-uno',
-  'arduino-nano',
-  'arduino-mega',
-  'raspberry-pi-pico',
-  'raspberry-pi-3',
-  'raspberry-pi-4',
-  'raspberry-pi-5',
-  'esp32',
-  'esp32-s3',
-  'esp32-c3',
-  'stm32-bluepill',
-  'stm32-blackpill',
-];
-
 export const BoardPickerModal = ({ isOpen, onClose, onSelectBoard }: BoardPickerModalProps) => {
   const { t } = useTranslation();
   if (!isOpen) return null;
 
-  // Portal to <body>: escape the canvas subtree so no ancestor stacking
-  // context can pin the dialog below floating panels (e.g. the AI chat).
+  const boards = YY_BOARD_KINDS as unknown as BoardKind[];
+
   return createPortal(
     <div
       style={{
@@ -77,7 +29,6 @@ export const BoardPickerModal = ({ isOpen, onClose, onSelectBoard }: BoardPicker
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        // Above every floating panel, including the pro AI chat (8000/8001).
         zIndex: 9000,
       }}
       onClick={onClose}
@@ -88,58 +39,61 @@ export const BoardPickerModal = ({ isOpen, onClose, onSelectBoard }: BoardPicker
           border: '1px solid var(--wb-7)',
           borderRadius: 8,
           padding: 24,
-          minWidth: 380,
-          maxWidth: 480,
+          minWidth: 400,
+          maxWidth: 500,
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ color: 'var(--wb-12)', margin: '0 0 16px 0', fontSize: 16 }}>{t('editor.boardPicker.title')}</h3>
+        <h3 style={{ color: 'var(--wb-12)', margin: '0 0 16px 0', fontSize: 16 }}>
+          {t('editor.boardPicker.title', 'Select YYStudio Board')}
+        </h3>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {BOARDS.map((kind) => (
-            <button
-              key={kind}
-              onClick={() => {
-                onSelectBoard(kind);
-                onClose();
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '10px 14px',
-                background: 'var(--wb-5)',
-                border: '1px solid var(--wb-8)',
-                borderRadius: 6,
-                cursor: 'pointer',
-                color: 'var(--wb-12)',
-                textAlign: 'left',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--wb-7)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--wb-5)')}
-            >
-              <span
-                style={{
-                  fontSize: 20,
-                  width: 28,
-                  textAlign: 'center',
-                  color: kind.startsWith('raspberry')
-                    ? '#c22'
-                    : kind.startsWith('esp')
-                      ? '#e8a020'
-                      : '#4af',
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {boards.map((kind) => {
+            const def = getProBoard(kind);
+            return (
+              <button
+                key={kind}
+                onClick={() => {
+                  onSelectBoard(kind);
+                  onClose();
                 }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '12px 14px',
+                  background: 'var(--wb-5)',
+                  border: '1px solid var(--wb-8)',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  color: 'var(--wb-12)',
+                  textAlign: 'left',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--wb-7)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--wb-5)')}
               >
-                {BOARD_ICON[kind] ?? PRO_FALLBACK_ICON}
-              </span>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{BOARD_KIND_LABELS[kind]}</div>
-                <div style={{ fontSize: 11, color: 'var(--wb-10)', marginTop: 2 }}>
-                  {BOARD_DESCRIPTIONS[kind]}
+                <span
+                  style={{
+                    fontSize: 20,
+                    width: 28,
+                    textAlign: 'center',
+                    color: def?.color ?? '#38bdf8',
+                  }}
+                >
+                  {def?.icon ?? PRO_FALLBACK_ICON}
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>
+                    {BOARD_KIND_LABELS[kind] ?? def?.label ?? kind}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--wb-10)', marginTop: 2 }}>
+                    {def?.description ?? ''}
+                  </div>
                 </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
 
         <button
@@ -159,6 +113,6 @@ export const BoardPickerModal = ({ isOpen, onClose, onSelectBoard }: BoardPicker
         </button>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 };

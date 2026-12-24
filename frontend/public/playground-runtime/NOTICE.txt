@@ -1,0 +1,24 @@
+YY Playground includes the ESP-EMU browser runtime published by Espressif Systems.
+
+Upstream project: https://github.com/espressif/esp-emulator
+Published runtime: https://espressif.github.io/esp-emulator/
+License: Apache License 2.0 (see LICENSE in this directory).
+
+worker.js, pkg/esp_emu.js and pkg/esp_emu_bg.wasm are unmodified upstream
+browser distribution files. The separate YY Playground adapter is maintained
+in playground/src/runtime/espRuntime.js. The firmware supplied by the user is
+not part of this distribution.
+
+manifest.json records source URLs, file sizes and SHA-256 checksums. The
+repository revision there is the source reference at retrieval; the published
+binary build revision has not been independently verified.
+
+To verify these local files:
+  node scripts/sync-playground-runtime.mjs --check
+
+To retrieve the same bytes again:
+  node scripts/sync-playground-runtime.mjs
+
+Downloads are verified before replacing any file. If upstream changes its
+published URLs, synchronization stops with a checksum mismatch. Review the new
+release and its license before deliberately updating manifest.json.

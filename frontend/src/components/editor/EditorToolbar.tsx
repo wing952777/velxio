@@ -4,7 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { registerEditorCommand } from '../../lib/editorCommands';
 import { publishCompileOutput } from '../../lib/intellisenseRegistry';
 import { useEditorStore, chipFileGroupId } from '../../store/useEditorStore';
-import { useSimulatorStore, piRerunScript, keepWireShapes } from '../../store/useSimulatorStore';
+import { useSimulatorStore, getEsp32Bridge, piRerunScript, keepWireShapes } from '../../store/useSimulatorStore';
+import { getProBoard } from '../../lib/proBoardRegistry';
+import { YY_BOARD_KIND_SET } from '../../yystudio/catalog';
+import { YY_EXAMPLE_PRECOMPILED_FIRMWARE } from '../../yystudio/examples';
+import { EspEmuBridge, resolveDefaultDemoFirmwareUrl } from '../../yystudio/EspEmuBridge';
 import { decideEngine } from '../../lib/instantEngine';
 import { blockedByBoardGate } from '../../lib/proBoardGate';
 import { boardFlashSupport, requestFlashDialog } from '../../lib/flashRequest';
@@ -89,6 +93,7 @@ function clearAllChipDrives(): void {
  */
 function isQemuBoardKind(kind: BoardKind | undefined): boolean {
   if (!kind) return false;
+  if (getProBoard(kind)?.esp32Family !== undefined) return true;
   return (
     isPiBoardKind(kind) ||
     kind === 'esp32' ||
@@ -579,6 +584,7 @@ export const EditorToolbar = ({
     // but there is no board id to key the progress card on. Null = no card,
     // which is the pre-existing behaviour for that case.
     const progressBoardId = activeBoardId ?? null;
+    lastCompileBackendUnreachableRef.current = false;
 
     try {
       // Reconcile the two "active group" pointers before reading sources.
@@ -723,6 +729,9 @@ export const EditorToolbar = ({
       } else {
         if (progressBoardId) compileProgress.finish(progressBoardId, 'error');
         const errText = result.error || result.stderr || 'Compile failed';
+        if (/failed to fetch|network|ECONNREFUSED|502|503|504|404|Cannot POST/i.test(errText)) {
+          lastCompileBackendUnreachableRef.current = true;
+        }
         setMessage({ type: 'error', text: errText });
         // Issue #208: drop the previous successful program from this
         // board so a subsequent Run cannot silently execute stale code
@@ -739,6 +748,7 @@ export const EditorToolbar = ({
       }
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : 'Compile failed';
+      lastCompileBackendUnreachableRef.current = true;
       blog('error', errMsg);
       setMessage({ type: 'error', text: errMsg });
       if (progressBoardId) compileProgress.finish(progressBoardId, 'error');
@@ -749,6 +759,7 @@ export const EditorToolbar = ({
 
   // Track whether we should auto-run after compilation completes
   const autoRunAfterCompile = useRef(false);
+  const lastCompileBackendUnreachableRef = useRef(false);
 
   /**
    * Pre-flight safety check: solves the current circuit and flags shorts,
@@ -996,6 +1007,38 @@ export const EditorToolbar = ({
               console.log('[handleRun] → startBoard', activeBoardId);
               startBoard(activeBoardId);
               setMessage(null);
+            } else if (
+              updatedBoard &&
+              YY_BOARD_KIND_SET.has(updatedBoard.boardKind) &&
+              lastCompileBackendUnreachableRef.current
+            ) {
+              // Zero-backend static fallback: load the matching precompiled YYStudio .bin into browser ESP-EMU!
+              const currentExampleId = useProjectStore.getState().currentExampleId;
+              const demoUrl =
+                (currentExampleId && YY_EXAMPLE_PRECOMPILED_FIRMWARE[currentExampleId]) ||
+                resolveDefaultDemoFirmwareUrl(activeBoardId, updatedBoard.boardKind);
+              const bridge = getEsp32Bridge(activeBoardId);
+              try {
+                if (bridge instanceof EspEmuBridge) {
+                  await bridge.loadFirmwareFromUrl(demoUrl);
+                }
+                addLog({
+                  timestamp: new Date(),
+                  type: 'warning',
+                  message: `Local FastAPI compiler unreachable — running precompiled YYStudio firmware (${demoUrl.split('/').pop()}) in browser ESP-EMU. Switch board mode to MicroPython for instant live code execution, or start playground/backend to compile custom C++.`,
+                });
+                trackRunSimulation(updatedBoard.boardKind);
+                reportRun(updatedBoard.boardKind);
+                startBoard(activeBoardId);
+                setMessage({
+                  type: 'success',
+                  text: `ESP-EMU Demo (${demoUrl.split('/').pop()})`,
+                });
+              } catch (demoErr) {
+                const msg = demoErr instanceof Error ? demoErr.message : String(demoErr);
+                setMessage({ type: 'error', text: msg });
+                addLog({ timestamp: new Date(), type: 'error', message: msg });
+              }
             } else {
               // handleCompile returned without producing a firmware/program.
               // Most common causes: arduino-cli unreachable, ESP-IDF compile

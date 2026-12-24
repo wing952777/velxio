@@ -53,12 +53,10 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="Arduino Emulator API",
-    description="Compilation and project management API",
-    version="1.0.0",
+    title="YYStudio Velxio Compiler API",
+    description="Compilation and library management API for YYStudio ESP32-C3 boards (simulation runs in-browser via ESP-EMU)",
+    version="1.0.0-yystudio",
     lifespan=lifespan,
-    # Moved from /docs to /api/docs so the frontend /docs/* documentation
-    # routes are served by the React SPA without any nginx conflict.
     docs_url="/api/docs",
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",
@@ -91,42 +89,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
+# Include compiler & IDE support routers (QEMU simulation & IoT gateway removed:
+# ESP32-C3 simulation runs exclusively in the browser via ESP-EMU WASM).
 app.include_router(compile.router, prefix="/api/compile", tags=["compilation"])
 app.include_router(compile_chip.router, prefix="/api/compile-chip", tags=["custom-chips"])
 app.include_router(compile_rom.router, prefix="/api/compile-rom", tags=["custom-chips"])
 app.include_router(libraries.router, prefix="/api/libraries", tags=["libraries"])
-# MicroPython libraries (issue #214): resolves the official micropython-lib
-# index into .py files the frontend writes into the board's workspace.
 app.include_router(
     micropython_libs.router, prefix="/api/micropython-libs", tags=["micropython-libraries"]
 )
 app.include_router(intellisense.router, prefix="/api/intellisense", tags=["intellisense"])
-# Hardware flash: subprocesses arduino-cli upload to write a compiled
-# sketch to a real USB-attached board. Desktop-only in practice (the
-# web build has no access to local serial ports without WebSerial),
-# but the route lives in OSS so self-hosters with a sidecar reach
-# get it too.
 app.include_router(flash.router, prefix="/api/flash", tags=["flash"])
 
-# Auth / projects / admin / metrics routers used to be wired up here, gated
-# on the auth/DB stack being importable. Phase 2 of the OSS split moved
-# them out of upstream entirely — they now live under the private overlay's
-# pro/backend/app/api/routes/ and are registered by register_pro(app)
-# below. The OSS image carries none of them: anonymous, stateless.
-
-# WebSockets
-from app.api.routes import simulation
-app.include_router(simulation.router, prefix="/api/simulation", tags=["simulation"])
-
-# IoT Gateway — HTTP proxy for ESP32 web servers
-from app.api.routes import iot_gateway
-app.include_router(iot_gateway.router, prefix="/api/gateway", tags=["iot-gateway"])
-
-# Product news ("What's New" modal) — cached proxy of velxio.dev's public
-# feed so self-hosted users get product news without their browsers ever
-# leaving this server. Anonymous, no identifiers sent; opt out with
-# VELXIO_NEWS=off (an offline host just serves an empty feed).
 from app.api.routes import news
 app.include_router(news.router, prefix="/api/news", tags=["news"])
 
@@ -160,8 +134,8 @@ except ImportError:
 @app.get("/")
 def root():
     return {
-        "message": "Arduino Emulator API",
-        "version": "1.0.0",
+        "message": "YYStudio Velxio Compiler API (ESP-EMU in-browser simulation)",
+        "version": "1.0.0-yystudio",
         "docs": "/api/docs",
     }
 

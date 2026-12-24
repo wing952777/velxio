@@ -99,8 +99,10 @@ function App() {
     document.getElementById('root-seo')?.remove();
   }, []);
 
+  const routerBasename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
   return (
-    <Router>
+    <Router basename={routerBasename}>
       <LocaleSync>
         <Routes>
           {/* Default locale (English) — no URL prefix. */}

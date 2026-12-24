@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { generateUUID } from '../utils/uuid';
 import { isPiBoardKind } from '../types/board';
 import { getProBoard } from '../lib/proBoardRegistry';
+import { YY_EXAMPLES } from '../yystudio/examples';
 
 export interface WorkspaceFile {
   id: string;
@@ -119,13 +120,13 @@ export const STARTER_CONTENTS: readonly string[] = [
 
 const DEFAULT_FILE: WorkspaceFile = {
   id: MAIN_ID,
-  name: 'sketch.ino',
-  content: DEFAULT_INO_CONTENT,
+  name: 'main.py',
+  content: YY_EXAMPLES[0].code,
   modified: false,
 };
 
-/** Default file group for the initial Arduino Uno board */
-const DEFAULT_GROUP_ID = 'group-arduino-uno';
+/** Default file group for the initial YYStudio ESP32-C3 TFT Devkit board */
+const DEFAULT_GROUP_ID = 'group-esp32-c3-tft-devkit';
 
 /**
  * Editor file group id for a programmable custom-chip's program.

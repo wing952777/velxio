@@ -813,7 +813,13 @@ class ArduinoCLIService:
         ESP32-C3 places the bootloader at flash offset 0x0000, unlike Xtensa
         boards (ESP32, ESP32-S3) which use 0x1000.
         """
-        return "esp32c3" in fqbn or "xiao-esp32-c3" in fqbn or "aitewinrobot-esp32c3-supermini" in fqbn
+        return (
+            "esp32c3" in fqbn
+            or "esp32-c3" in fqbn
+            or "spark-c3" in fqbn
+            or "xiao-esp32-c3" in fqbn
+            or "aitewinrobot-esp32c3-supermini" in fqbn
+        )
 
     async def compile(
         self,

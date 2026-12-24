@@ -95,7 +95,7 @@ interface SubscriberCallbacks {
   onStderr?: (line: string) => void;
 }
 
-const DEFAULT_ASSET_BASE = '/wasm/ngspice-interactive/';
+const DEFAULT_ASSET_BASE = `${typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : '/'}wasm/ngspice-interactive/`;
 
 /** The engine trapped while it answered. It will answer nothing any more. */
 export class EngineDeadError extends Error {

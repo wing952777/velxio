@@ -40,6 +40,11 @@ import { whenNewsClear } from '../lib/newsGate';
 import { EditorMenuBar } from '../components/editor/EditorMenuBar';
 import type { CompilationLog } from '../utils/compilationLogger';
 import { isTypingTarget } from '../utils/isTypingTarget';
+import { YYAiDrawer, YYConnectAgentModal } from '../yystudio/ai/YYAiPanel';
+import {
+  connectVelxioAgentBridge,
+  type AgentActivityEvent,
+} from '../yystudio/ai/yyAgentEngine';
 import '../App.css';
 import '../components/editor/Workspace.css';
 
@@ -111,6 +116,17 @@ export const EditorPage: React.FC = () => {
   const [scopePanelHeight, setScopePanelHeight] = useState(BOTTOM_PANEL_DEFAULT);
   const [showStarBanner, setShowStarBanner] = useState(false);
   const [starRound, setStarRound] = useState<1 | 2>(1);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const [bridgeConnected, setBridgeConnected] = useState(false);
+  const [lastAgentActivity, setLastAgentActivity] = useState<AgentActivityEvent | null>(null);
+
+  useEffect(() => {
+    return connectVelxioAgentBridge({
+      onStatus: setBridgeConnected,
+      onActivity: setLastAgentActivity,
+    });
+  }, []);
 
   // ── Electrical simulation (one-time mount) ────────────────────────────────
   // `startSimulation()` is the single entry point: it constructs the
@@ -627,6 +643,30 @@ export const EditorPage: React.FC = () => {
               setConsoleOpen={setConsoleOpen}
               compileLogs={compileLogs}
               setCompileLogs={setCompileLogs}
+              rightSlot={
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 4 }}>
+                  <button
+                    type="button"
+                    className="tb-btn"
+                    onClick={() => setAiDrawerOpen((v) => !v)}
+                    title="YYStudio Hardware AI Assistant"
+                    style={{
+                      background: aiDrawerOpen ? 'rgba(56,189,248,0.22)' : undefined,
+                      borderColor: aiDrawerOpen ? '#38bdf8' : undefined,
+                    }}
+                  >
+                    <span>✨ AI</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="tb-btn"
+                    onClick={() => setConnectModalOpen(true)}
+                    title="Connect External AI Agent via MCP Bridge"
+                  >
+                    <span style={{ color: bridgeConnected ? '#4ade80' : undefined }}>● MCP</span>
+                  </button>
+                </div>
+              }
             />
           </div>
           <div className="unified-toolbar-canvas" ref={setCanvasHeaderSlot} />
@@ -880,6 +920,8 @@ export const EditorPage: React.FC = () => {
             </>
           )}
         </div>
+
+        <YYAiDrawer open={aiDrawerOpen} onClose={() => setAiDrawerOpen(false)} />
       </div>
 
       {showStarBanner && (
@@ -893,6 +935,12 @@ export const EditorPage: React.FC = () => {
       <NewProjectDialog
         isOpen={showNewProjectDialog}
         onClose={() => setShowNewProjectDialog(false)}
+      />
+      <YYConnectAgentModal
+        open={connectModalOpen}
+        onClose={() => setConnectModalOpen(false)}
+        bridgeConnected={bridgeConnected}
+        lastActivity={lastAgentActivity}
       />
       {/* Slot reserved for the private pro overlay (e.g. agent chat panel).
           Self-hosted builds without an overlay see nothing here. */}

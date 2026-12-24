@@ -58,7 +58,6 @@ import {
 } from '../lib/proBoardRegistry';
 import {
   ONLINE_ONLY_BOARD_ADS,
-  ONLINE_ONLY_COMPONENT_ADS,
   ONLINE_EDITOR_URL,
   isOnlineOnlyAdSuppressed,
   type OnlineOnlyBoardAd,
@@ -225,38 +224,8 @@ function inSelection(component: ComponentMetadata, selectedKey: string): boolean
 }
 
 
-const ALL_BOARDS: BoardKind[] = [
-  'arduino-uno',
-  'arduino-nano',
-  'arduino-mega',
-  'raspberry-pi-pico',
-  'pi-pico-w',
-  'raspberry-pi-zero',
-  'raspberry-pi-1',
-  'raspberry-pi-2',
-  'raspberry-pi-3',
-  'raspberry-pi-4',
-  'raspberry-pi-5',
-  'esp32',
-  'esp32-devkit-c-v4',
-  'esp32-cam',
-  'wemos-lolin32-lite',
-  'esp32-s3',
-  'xiao-esp32-s3',
-  'arduino-nano-esp32',
-  'esp32-c3',
-  'xiao-esp32-c3',
-  'aitewinrobot-esp32c3-supermini',
-  'stm32-bluepill',
-  'stm32-blackpill',
-  'stm32-bluepill-f103cb',
-  'stm32-blackpill-f401',
-  'stm32-f4-discovery',
-  'stm32-olimex-h405',
-  'stm32-netduino-plus2',
-  'stm32-netduino2',
-  'attiny85',
-];
+// YYStudio Exclusive: only boards registered via proBoardRegistry (YYStudio's 2 official ESP32-C3 boards) appear.
+const ALL_BOARDS: BoardKind[] = [];
 
 export const ComponentPickerModal: React.FC<ComponentPickerModalProps> = ({
   isOpen,
@@ -399,25 +368,8 @@ export const ComponentPickerModal: React.FC<ComponentPickerModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proBoardsVersion]);
 
-  // Online-only component ads: shown where the real component would sit, and
-  // hidden automatically in any build whose registry has the real component
-  // (the hosted overlay merges it in) — same contract as VISIBLE_BOARD_ADS.
-  const visibleComponentAds = useMemo(() => {
-    if (isLoading) return [];
-    // An ad has no metadata object, so it is matched on its own category
-    // against whichever branch the rail has selected.
-    const selectedCat = selectedKey.startsWith('cat:')
-      ? selectedKey.slice(4).split('/')[0]
-      : null;
-    return ONLINE_ONLY_COMPONENT_ADS.filter(
-      (ad) =>
-        !registry.getById(ad.id) &&
-        !isOnlineOnlyAdSuppressed(ad.id) &&
-        (selectedKey === KEY_ALL || (!!selectedCat && normalizeCategory(ad.category) === selectedCat)) &&
-        matchesSearch(searchQuery, [ad.label]),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [registry, isLoading, searchQuery, selectedKey, registryVersion, proBoardsVersion]);
+  // YYStudio Exclusive: suppress all third-party online-only component ads.
+  const visibleComponentAds = useMemo((): OnlineOnlyComponentAd[] => [], []);
 
   /** Parts placed recently, in recency order, honouring the active search. */
   const recentComponents = useMemo(() => {
@@ -441,11 +393,7 @@ export const ComponentPickerModal: React.FC<ComponentPickerModalProps> = ({
     [allBoards, searchQuery],
   );
 
-  const matchingBoardAds = useMemo(
-    () => visibleBoardAds().filter((ad) => matchesSearch(searchQuery, [ad.label])),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [searchQuery, proBoardsVersion],
-  );
+  const matchingBoardAds = useMemo((): OnlineOnlyBoardAd[] => [], []);
 
   /**
    * The rail's nodes, counted from the search set.
@@ -1271,7 +1219,10 @@ const BoardCard: React.FC<BoardCardProps> = ({ kind, onSelect, hoverApi }) => {
     for (const [name, value] of Object.entries(getProBoard(kind)?.thumbnailAttrs ?? {})) {
       el.setAttribute(name, value);
     }
-    el.style.transform = 'scale(0.28)';
+    const kindStr = String(kind);
+    const scale =
+      kindStr === 'spark-c3' ? 0.48 : kindStr === 'esp32-c3-tft-devkit' ? 0.34 : 0.28;
+    el.style.transform = `scale(${scale})`;
     el.style.transformOrigin = 'center center';
 
     thumbnailRef.current.innerHTML = '';
