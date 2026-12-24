@@ -23,7 +23,7 @@ interface UiMessage {
 }
 
 const QUICK_PROMPTS = [
-  '切换到 Spark-C3 + FPC-SHT40 + USB Power 温控继电器示例并运行',
+  '切换到 Spark-C3 + FPC-SHT40 温湿度监测示例并运行',
   '在当前 ESP32-C3 TFT Devkit 上添加 IMU Module (BMI270+BMM150) 并自动接线',
   '检查当前画布接线是否符合 YYStudio 3.3V / 5V 供电规范',
 ];

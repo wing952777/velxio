@@ -2,7 +2,7 @@
  * YYStudio Overlay Mount for Velxio + ESP-EMU.
  *
  * Called synchronously in `main.tsx` BEFORE React renders so every Velxio
- * subsystem sees YYStudio's 2 boards, 9 modules, ESP-EMU bridge factory,
+ * subsystem sees YYStudio's 2 boards, 6 sensor modules, ESP-EMU bridge factory,
  * sensor controls, ratings, and MicroPython firmware image from frame 0.
  */
 
@@ -72,49 +72,47 @@ void loop() {
 `;
 
 const SPARK_DEFAULT_MPY = `# YYStudio Spark-C3 · Quick Start (MicroPython)
-# Onboard blue USR LED = GPIO18, USB Power Relay CTRL = GPIO9 (active-LOW)
-# I2C pins on 2x4 header: SDA = IO8, SCL = IO2
+# Onboard blue USR LED = GPIO18 · I2C pins on 2x4 header: SDA = IO8, SCL = IO2
 import machine
 import time
 
 usr_led = machine.Pin(18, machine.Pin.OUT)
-relay = machine.Pin(9, machine.Pin.OUT)
+i2c = machine.I2C(0, scl=machine.Pin(2), sda=machine.Pin(8), freq=100000)
 print("YYStudio Spark-C3 booted!")
+print("Spark-C3 I2C scan:", [hex(a) for a in i2c.scan()])
 
 step = 0
 while True:
     step += 1
     on = (step % 2) == 1
     usr_led.value(1 if on else 0)
-    relay.value(0 if on else 1)  # active-LOW PC817 relay
-    print("Spark-C3 step:", step, "relay:", "ON" if on else "OFF")
+    print("Spark-C3 step:", step, "USR LED(IO18):", "ON" if on else "OFF")
     time.sleep_ms(1000)
 `;
 
 const SPARK_DEFAULT_INO = `#include <Arduino.h>
+#include <Wire.h>
 
 // YYStudio Spark-C3 (ESP01-C3)
-// Onboard Blue LED = GPIO18, USB Power Relay CTRL = IO9 (active-LOW)
+// Onboard Blue USR LED = GPIO18 · I2C: SDA = IO8, SCL = IO2
 constexpr int USER_LED_PIN = 18;
-constexpr int RELAY_PIN = 9;
+constexpr int I2C_SDA = 8;
+constexpr int I2C_SCL = 2;
 
 void setup() {
   Serial.begin(115200);
   pinMode(USER_LED_PIN, OUTPUT);
-  pinMode(RELAY_PIN, OUTPUT);
-  digitalWrite(RELAY_PIN, HIGH);
+  Wire.begin(I2C_SDA, I2C_SCL);
   Serial.println("YYStudio Spark-C3 ready!");
 }
 
 void loop() {
   digitalWrite(USER_LED_PIN, HIGH);
-  digitalWrite(RELAY_PIN, LOW);
-  Serial.println("Spark-C3: LED ON, Relay ON");
+  Serial.println("Spark-C3: USR LED ON");
   delay(1000);
 
   digitalWrite(USER_LED_PIN, LOW);
-  digitalWrite(RELAY_PIN, HIGH);
-  Serial.println("Spark-C3: LED OFF, Relay OFF");
+  Serial.println("Spark-C3: USR LED OFF");
   delay(1000);
 }
 `;
@@ -201,7 +199,7 @@ function createYYBoardDefs(): ProBoardDef[] {
     label: 'Spark-C3 (YYStudio ESP01-C3)',
     fqbn: 'esp32:esp32:esp32c3',
     description:
-      'YYStudio ultra-compact 2×4 pin ESP32-C3 stamp board · IO8(SDA)/IO2(SCL)/IO9(Relay)/IO18(Blue USR LED)/RXD(20)/TXD(21)',
+      'YYStudio ultra-compact 2×4 pin ESP32-C3 stamp board · IO8(SDA)/IO2(SCL)/IO9/IO18(Blue USR LED)/RXD(20)/TXD(21)',
     tag: 'yy-spark-c3',
     size: SPARK_C3_SIZE,
     supportsMicroPython: true,
@@ -253,7 +251,7 @@ export function mountYYStudio(): void {
   if (mounted) return;
   mounted = true;
 
-  // 1. Register Web Components (<yy-esp32-c3-tft-devkit>, <yy-spark-c3>, and 9 <yy-*> modules)
+  // 1. Register Web Components (<yy-esp32-c3-tft-devkit>, <yy-spark-c3>, and 6 <yy-*> sensor modules)
   registerYYBoardElements();
   registerYYModuleElements();
 

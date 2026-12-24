@@ -2,7 +2,7 @@
  * Official YYStudio Example Projects for Velxio + ESP-EMU.
  *
  * Strictly covers YYStudio's 2 official boards (`esp32-c3-tft-devkit`, `spark-c3`)
- * and 9 official modules across Arduino C++ & zero-install browser MicroPython.
+ * and 6 official electronic sensor modules across Arduino C++ & browser MicroPython.
  */
 
 import type { ExampleProject } from '../data/examples';
@@ -14,7 +14,6 @@ export const YY_EXAMPLE_PRECOMPILED_FIRMWARE: Record<string, string> = {
   'yy-c003-bme690': yyAssetUrl('yystudio/firmware/bme690-esp32c3-sda8-scl10-merged.bin'),
   'yy-c003-fpc-sht30': yyAssetUrl('yystudio/firmware/fpc-sensor-probe-sht30_0x0.bin'),
   'yy-c003-fpc-sht40': yyAssetUrl('yystudio/firmware/fpc-sensor-probe-sht40_0x0.bin'),
-  'yy-spark-usb-power': yyAssetUrl('yystudio/firmware/SparkC3-ExampleUsage_20250930_0x0.bin'),
 };
 
 function makeWire(
@@ -50,15 +49,15 @@ export const YY_EXAMPLES: ExampleProject[] = [
       {
         id: 'opt3001-1',
         type: 'yy-fpc-opt3001',
-        x: 20,
-        y: 210,
+        x: 16,
+        y: 225,
         properties: { lux: 480 },
       },
       {
         id: 'bme690-1',
         type: 'yy-bme690-module',
-        x: 445,
-        y: 110,
+        x: 475,
+        y: 120,
         properties: {
           address: '0x76',
           temperatureC: 24.5,
@@ -73,13 +72,13 @@ export const YY_EXAMPLES: ExampleProject[] = [
       makeWire('w-bme-gnd', 'esp32-c3-tft-devkit', 'GROVE_GND', 'bme690-1', 'GND', '#475569'),
       makeWire('w-bme-vcc', 'esp32-c3-tft-devkit', 'GROVE_5V', 'bme690-1', 'VCC', '#ef4444'),
       makeWire('w-bme-sda', 'esp32-c3-tft-devkit', 'GROVE_SDA', 'bme690-1', 'SDA', '#eab308'),
-      makeWire('w-bme-scl', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'bme690-1', 'SCL', '#38bdf8'),
-      // FPC2 3.3V → FPC-OPT3001 (3.6V MAX!)
-      makeWire('w-opt-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'opt3001-1', 'VCC', '#ef4444'),
+      makeWire('w-bme-scl', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'bme690-1', 'SCL', '#22c55e'),
+      // FPC2 3.3V → FPC-OPT3001 (3.6V MAX, straight parallel lines!)
       makeWire('w-opt-gnd', 'esp32-c3-tft-devkit', 'FPC_GND', 'opt3001-1', 'GND', '#475569'),
       makeWire('w-opt-sda', 'esp32-c3-tft-devkit', 'FPC_SDA', 'opt3001-1', 'SDA', '#eab308'),
-      makeWire('w-opt-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'opt3001-1', 'SCL', '#38bdf8'),
-      makeWire('w-opt-int', 'esp32-c3-tft-devkit', 'FPC_INT', 'opt3001-1', 'INT', '#a855f7'),
+      makeWire('w-opt-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'opt3001-1', 'SCL', '#22c55e'),
+      makeWire('w-opt-int', 'esp32-c3-tft-devkit', 'FPC_INT', 'opt3001-1', 'INT', '#60a5fa'),
+      makeWire('w-opt-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'opt3001-1', 'VCC', '#ef4444'),
     ],
     code: `# YYStudio ESP32-C3 TFT Devkit · Browser MicroPython Sensor Lab
 # Zero install needed — click Run to execute directly in browser ESP-EMU!
@@ -118,57 +117,42 @@ while True:
 `,
   },
 
-  // 2. Spark-C3 MicroPython Live Thermostat + USB Power Relay
+  // 2. Spark-C3 MicroPython Live Temp/RH Monitor (FPC-SHT40 + Onboard Blue USR LED)
   {
-    id: 'yy-spark-mpy-thermostat',
-    title: 'Spark-C3 · MicroPython Thermostat & USB Power Relay',
+    id: 'yy-spark-mpy-sht40',
+    title: 'Spark-C3 · MicroPython FPC-SHT40 Temp/RH Alert',
     description:
-      'Zero-install browser MicroPython on Spark-C3! Reads FPC-SHT40 over I²C (IO8=SDA, IO2=SCL) and energizes the USB Power 5V relay (IO9 active-LOW) whenever temperature >= 28 °C.',
+      'Zero-install browser MicroPython on Spark-C3! Reads FPC-SHT40 over I²C (IO8=SDA, IO2=SCL) and lights the onboard blue USR LED (IO18) whenever temperature >= 28 °C.',
     category: 'sensors',
     difficulty: 'beginner',
     boardType: 'spark-c3',
     boardFilter: 'spark-c3',
     languageMode: 'micropython',
-    tags: ['yystudio', 'spark-c3', 'micropython', 'usb-power', 'relay', 'sht40', 'thermostat'],
+    tags: ['yystudio', 'spark-c3', 'micropython', 'sht40', 'temperature', 'humidity', 'i2c'],
     components: [
-      {
-        id: 'usb-power-1',
-        type: 'yy-usb-power-module',
-        x: 420,
-        y: 50,
-        properties: {},
-      },
       {
         id: 'sht40-1',
         type: 'yy-fpc-sht40',
-        x: 420,
-        y: 185,
+        x: 16,
+        y: 175,
         properties: { temperatureC: 30.2, humidityRh: 62.0 },
       },
     ],
     wires: [
-      // Spark-C3 2x4 dock -> USB Power Relay
-      makeWire('w-pwr-3v3', 'spark-c3', '3V3', 'usb-power-1', '3V3', '#ef4444'),
-      makeWire('w-pwr-gnd', 'spark-c3', 'GND', 'usb-power-1', 'GND', '#475569'),
-      makeWire('w-pwr-ctrl', 'spark-c3', 'IO9', 'usb-power-1', 'CTRL', '#22c55e'),
-      makeWire('w-pwr-rst', 'spark-c3', 'RST', 'usb-power-1', 'RST', '#94a3b8'),
       // Spark-C3 -> FPC-SHT40 (3.3V SAFE, SDA=IO8, SCL=IO2)
       makeWire('w-sht-vcc', 'spark-c3', '3V3', 'sht40-1', 'VCC', '#ef4444'),
       makeWire('w-sht-gnd', 'spark-c3', 'GND', 'sht40-1', 'GND', '#475569'),
       makeWire('w-sht-sda', 'spark-c3', 'IO8', 'sht40-1', 'SDA', '#eab308'),
-      makeWire('w-sht-scl', 'spark-c3', 'IO2', 'sht40-1', 'SCL', '#38bdf8'),
+      makeWire('w-sht-scl', 'spark-c3', 'IO2', 'sht40-1', 'SCL', '#22c55e'),
     ],
-    code: `# YYStudio Spark-C3 + FPC-SHT40 + USB Power Relay (Browser MicroPython)
+    code: `# YYStudio Spark-C3 + FPC-SHT40 (Browser MicroPython)
 # Click FPC-SHT40 while running and drag Temperature across 28.0 C
-# to watch the green USB Power OUTPUT relay LED turn ON/OFF in real time!
+# to watch the blue Spark-C3 onboard USR LED (IO18) toggle ON/OFF!
 
 import machine
 import time
 
-relay = machine.Pin(9, machine.Pin.OUT)   # Active-LOW PC817 optocoupler
-usr_led = machine.Pin(18, machine.Pin.OUT) # Blue Spark-C3 onboard LED
-relay.value(1)
-
+usr_led = machine.Pin(18, machine.Pin.OUT)  # Blue Spark-C3 onboard LED
 i2c = machine.I2C(0, scl=machine.Pin(2), sda=machine.Pin(8), freq=100000)
 print("Spark-C3 I2C Bus Scan:", [hex(a) for a in i2c.scan()])
 
@@ -181,10 +165,9 @@ while True:
     temp_c = -45.0 + 175.0 * st / 65535.0
     rh = max(0.0, min(100.0, -6.0 + 125.0 * srh / 65535.0))
 
-    active = 1 if temp_c >= 28.0 else 0
-    relay.value(0 if active else 1)
-    usr_led.value(active)
-    print("temp={:.2f}C rh={:.1f}% relay={}".format(temp_c, rh, "ON" if active else "OFF"))
+    alert = 1 if temp_c >= 28.0 else 0
+    usr_led.value(alert)
+    print("temp={:.2f}C rh={:.1f}% alert_led={}".format(temp_c, rh, "ON" if alert else "OFF"))
     time.sleep_ms(700)
 `,
   },
@@ -204,7 +187,7 @@ while True:
       {
         id: 'imu-1',
         type: 'yy-imu-module',
-        x: 445,
+        x: 475,
         y: 120,
         properties: {
           accelXG: 0.02,
@@ -223,7 +206,7 @@ while True:
       makeWire('w-imu-gnd', 'esp32-c3-tft-devkit', 'GROVE_GND', 'imu-1', 'GND', '#475569'),
       makeWire('w-imu-vcc', 'esp32-c3-tft-devkit', 'GROVE_5V', 'imu-1', 'VCC', '#ef4444'),
       makeWire('w-imu-sda', 'esp32-c3-tft-devkit', 'GROVE_SDA', 'imu-1', 'SDA', '#eab308'),
-      makeWire('w-imu-scl', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'imu-1', 'SCL', '#38bdf8'),
+      makeWire('w-imu-scl', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'imu-1', 'SCL', '#22c55e'),
     ],
     code: `#include <Arduino.h>
 #include <Wire.h>
@@ -275,7 +258,7 @@ void loop() {
       {
         id: 'bme690-1',
         type: 'yy-bme690-module',
-        x: 445,
+        x: 475,
         y: 120,
         properties: {
           address: '0x76',
@@ -290,7 +273,7 @@ void loop() {
       makeWire('w-bme-gnd', 'esp32-c3-tft-devkit', 'GROVE_GND', 'bme690-1', 'GND', '#475569'),
       makeWire('w-bme-vcc', 'esp32-c3-tft-devkit', 'GROVE_5V', 'bme690-1', 'VCC', '#ef4444'),
       makeWire('w-bme-sda', 'esp32-c3-tft-devkit', 'GROVE_SDA', 'bme690-1', 'SDA', '#eab308'),
-      makeWire('w-bme-scl', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'bme690-1', 'SCL', '#38bdf8'),
+      makeWire('w-bme-scl', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'bme690-1', 'SCL', '#22c55e'),
     ],
     code: `#include <Arduino.h>
 #include <Wire.h>
@@ -344,8 +327,8 @@ void loop() {
       {
         id: 'svm41-1',
         type: 'yy-svm41-module',
-        x: 445,
-        y: 120,
+        x: 475,
+        y: 100,
         properties: {
           protocol: 'i2c',
           instantWarmup: true,
@@ -361,7 +344,7 @@ void loop() {
       makeWire('w-svm-vcc', 'esp32-c3-tft-devkit', '3V3', 'svm41-1', 'VCC', '#ef4444'),
       makeWire('w-svm-gnd', 'esp32-c3-tft-devkit', 'GND', 'svm41-1', 'GND', '#475569'),
       makeWire('w-svm-sda', 'esp32-c3-tft-devkit', 'GPIO8', 'svm41-1', 'SDA', '#eab308'),
-      makeWire('w-svm-scl', 'esp32-c3-tft-devkit', 'GPIO10', 'svm41-1', 'SCL', '#38bdf8'),
+      makeWire('w-svm-scl', 'esp32-c3-tft-devkit', 'GPIO10', 'svm41-1', 'SCL', '#22c55e'),
     ],
     code: `#include <Arduino.h>
 #include <SensirionI2CSvm41.h>
@@ -411,16 +394,16 @@ void loop() {
       {
         id: 'sht30-1',
         type: 'yy-fpc-sht30',
-        x: 20,
-        y: 205,
+        x: 16,
+        y: 225,
         properties: { temperatureC: 25.2, humidityRh: 52.5 },
       },
     ],
     wires: [
-      makeWire('w-sht30-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'sht30-1', 'VCC', '#ef4444'),
       makeWire('w-sht30-gnd', 'esp32-c3-tft-devkit', 'FPC_GND', 'sht30-1', 'GND', '#475569'),
       makeWire('w-sht30-sda', 'esp32-c3-tft-devkit', 'FPC_SDA', 'sht30-1', 'SDA', '#eab308'),
-      makeWire('w-sht30-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'sht30-1', 'SCL', '#38bdf8'),
+      makeWire('w-sht30-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'sht30-1', 'SCL', '#22c55e'),
+      makeWire('w-sht30-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'sht30-1', 'VCC', '#ef4444'),
     ],
     code: `#include <Arduino.h>
 #include <SensirionI2cSht3x.h>
@@ -469,16 +452,16 @@ void loop() {
       {
         id: 'sht40-1',
         type: 'yy-fpc-sht40',
-        x: 20,
-        y: 205,
+        x: 16,
+        y: 225,
         properties: { temperatureC: 24.8, humidityRh: 49.0 },
       },
     ],
     wires: [
-      makeWire('w-sht40-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'sht40-1', 'VCC', '#ef4444'),
       makeWire('w-sht40-gnd', 'esp32-c3-tft-devkit', 'FPC_GND', 'sht40-1', 'GND', '#475569'),
       makeWire('w-sht40-sda', 'esp32-c3-tft-devkit', 'FPC_SDA', 'sht40-1', 'SDA', '#eab308'),
-      makeWire('w-sht40-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'sht40-1', 'SCL', '#38bdf8'),
+      makeWire('w-sht40-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'sht40-1', 'SCL', '#22c55e'),
+      makeWire('w-sht40-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'sht40-1', 'VCC', '#ef4444'),
     ],
     code: `#include <Arduino.h>
 #include <SensirionI2cSht4x.h>
@@ -529,17 +512,17 @@ void loop() {
       {
         id: 'opt3001-1',
         type: 'yy-fpc-opt3001',
-        x: 20,
-        y: 205,
+        x: 16,
+        y: 225,
         properties: { lux: 320 },
       },
     ],
     wires: [
-      makeWire('w-opt-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'opt3001-1', 'VCC', '#ef4444'),
       makeWire('w-opt-gnd', 'esp32-c3-tft-devkit', 'FPC_GND', 'opt3001-1', 'GND', '#475569'),
       makeWire('w-opt-sda', 'esp32-c3-tft-devkit', 'FPC_SDA', 'opt3001-1', 'SDA', '#eab308'),
-      makeWire('w-opt-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'opt3001-1', 'SCL', '#38bdf8'),
-      makeWire('w-opt-int', 'esp32-c3-tft-devkit', 'FPC_INT', 'opt3001-1', 'INT', '#a855f7'),
+      makeWire('w-opt-scl', 'esp32-c3-tft-devkit', 'FPC_SCL', 'opt3001-1', 'SCL', '#22c55e'),
+      makeWire('w-opt-int', 'esp32-c3-tft-devkit', 'FPC_INT', 'opt3001-1', 'INT', '#60a5fa'),
+      makeWire('w-opt-vcc', 'esp32-c3-tft-devkit', 'FPC_3V3', 'opt3001-1', 'VCC', '#ef4444'),
     ],
     code: `#include <Arduino.h>
 #include <Wire.h>
@@ -597,26 +580,26 @@ void loop() {
     languageMode: 'micropython',
     tags: ['yystudio', 'esp32-c3', 'multi-sensor', 'imu', 'bme690', 'opt3001', 'i2c', 'micropython'],
     components: [
-      { id: 'imu-1', type: 'yy-imu-module', x: 435, y: 40, properties: {} },
+      { id: 'imu-1', type: 'yy-imu-module', x: 475, y: 40, properties: {} },
       {
         id: 'bme690-a',
         type: 'yy-bme690-module',
-        x: 625,
+        x: 705,
         y: 40,
         properties: { address: '0x76', temperatureC: 24.0, humidityRh: 45.0 },
       },
       {
         id: 'bme690-b',
         type: 'yy-bme690-module',
-        x: 625,
-        y: 165,
+        x: 705,
+        y: 200,
         properties: { address: '0x77', temperatureC: 27.5, humidityRh: 55.0 },
       },
       {
         id: 'opt3001-1',
         type: 'yy-fpc-opt3001',
-        x: 20,
-        y: 205,
+        x: 16,
+        y: 225,
         properties: { lux: 650 },
       },
     ],
@@ -625,23 +608,23 @@ void loop() {
       makeWire('w-m1', 'esp32-c3-tft-devkit', 'GROVE_GND', 'imu-1', 'GND', '#475569'),
       makeWire('w-m2', 'esp32-c3-tft-devkit', 'GROVE_5V', 'imu-1', 'VCC', '#ef4444'),
       makeWire('w-m3', 'esp32-c3-tft-devkit', 'GROVE_SDA', 'imu-1', 'SDA', '#eab308'),
-      makeWire('w-m4', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'imu-1', 'SCL', '#38bdf8'),
+      makeWire('w-m4', 'esp32-c3-tft-devkit', 'GROVE_SCL', 'imu-1', 'SCL', '#22c55e'),
       // IMU Right -> BME690 #1 (0x76)
       makeWire('w-m5', 'imu-1', 'GND_R', 'bme690-a', 'GND', '#475569'),
       makeWire('w-m6', 'imu-1', 'VCC_R', 'bme690-a', 'VCC', '#ef4444'),
       makeWire('w-m7', 'imu-1', 'SDA_R', 'bme690-a', 'SDA', '#eab308'),
-      makeWire('w-m8', 'imu-1', 'SCL_R', 'bme690-a', 'SCL', '#38bdf8'),
+      makeWire('w-m8', 'imu-1', 'SCL_R', 'bme690-a', 'SCL', '#22c55e'),
       // BME690 #1 Pmod -> BME690 #2 (0x77)
       makeWire('w-m9', 'bme690-a', 'GND_P', 'bme690-b', 'GND', '#475569'),
       makeWire('w-m10', 'bme690-a', 'VCC_P', 'bme690-b', 'VCC', '#ef4444'),
       makeWire('w-m11', 'bme690-a', 'SDA_P', 'bme690-b', 'SDA', '#eab308'),
-      makeWire('w-m12', 'bme690-a', 'SCL_P', 'bme690-b', 'SCL', '#38bdf8'),
+      makeWire('w-m12', 'bme690-a', 'SCL_P', 'bme690-b', 'SCL', '#22c55e'),
       // Board FPC2 -> OPT3001 (0x44)
-      makeWire('w-m13', 'esp32-c3-tft-devkit', 'FPC_3V3', 'opt3001-1', 'VCC', '#ef4444'),
-      makeWire('w-m14', 'esp32-c3-tft-devkit', 'FPC_GND', 'opt3001-1', 'GND', '#475569'),
-      makeWire('w-m15', 'esp32-c3-tft-devkit', 'FPC_SDA', 'opt3001-1', 'SDA', '#eab308'),
-      makeWire('w-m16', 'esp32-c3-tft-devkit', 'FPC_SCL', 'opt3001-1', 'SCL', '#38bdf8'),
-      makeWire('w-m17', 'esp32-c3-tft-devkit', 'FPC_INT', 'opt3001-1', 'INT', '#a855f7'),
+      makeWire('w-m13', 'esp32-c3-tft-devkit', 'FPC_GND', 'opt3001-1', 'GND', '#475569'),
+      makeWire('w-m14', 'esp32-c3-tft-devkit', 'FPC_SDA', 'opt3001-1', 'SDA', '#eab308'),
+      makeWire('w-m15', 'esp32-c3-tft-devkit', 'FPC_SCL', 'opt3001-1', 'SCL', '#22c55e'),
+      makeWire('w-m16', 'esp32-c3-tft-devkit', 'FPC_INT', 'opt3001-1', 'INT', '#60a5fa'),
+      makeWire('w-m17', 'esp32-c3-tft-devkit', 'FPC_3V3', 'opt3001-1', 'VCC', '#ef4444'),
     ],
     code: `# YYStudio Multi-Sensor Bus Scanner (MicroPython in ESP-EMU)
 # Expected I2C devices on GPIO8 (SDA) / GPIO10 (SCL):
@@ -662,56 +645,60 @@ while True:
 `,
   },
 
-  // 10. Spark-C3 + USB Power Relay + CH343P Programmer
+  // 10. Spark-C3 + BME690 Environmental Node (MicroPython)
   {
-    id: 'yy-spark-usb-power',
-    title: 'Spark-C3 · USB Power 5V Relay + CH343P Programmer',
+    id: 'yy-spark-bme690',
+    title: 'Spark-C3 · BME690 + IMU Compact Sensor Node',
     description:
-      'Spark-C3 plugged into the YYStudio USB Power Relay carrier (active-LOW IO9 controls 5V USB-A output, IO18 drives blue USR LED) with CH343P UART debugger attached.',
-    category: 'basics',
-    difficulty: 'beginner',
+      'Ultra-compact Spark-C3 (2×4 pin stamp board) wired over I²C (IO8=SDA, IO2=SCL) to a BME690 environmental module (0x76) daisy-chained to an IMU module (0x68).',
+    category: 'sensors',
+    difficulty: 'intermediate',
     boardType: 'spark-c3',
     boardFilter: 'spark-c3',
-    tags: ['yystudio', 'spark-c3', 'usb-power', 'relay', 'ch343p', 'arduino'],
+    languageMode: 'micropython',
+    tags: ['yystudio', 'spark-c3', 'bme690', 'imu', 'i2c', 'micropython'],
     components: [
-      { id: 'usb-power-1', type: 'yy-usb-power-module', x: 420, y: 50, properties: {} },
-      { id: 'ch343p-1', type: 'yy-ch343p', x: 420, y: 185, properties: { vio: '3.3V' } },
+      {
+        id: 'bme690-1',
+        type: 'yy-bme690-module',
+        x: 425,
+        y: 60,
+        properties: { address: '0x76', temperatureC: 24.5, humidityRh: 48.0, pressurePa: 101325 },
+      },
+      {
+        id: 'imu-1',
+        type: 'yy-imu-module',
+        x: 660,
+        y: 60,
+        properties: {},
+      },
     ],
     wires: [
-      makeWire('w-sp-3v3', 'spark-c3', '3V3', 'usb-power-1', '3V3', '#ef4444'),
-      makeWire('w-sp-gnd', 'spark-c3', 'GND', 'usb-power-1', 'GND', '#475569'),
-      makeWire('w-sp-ctrl', 'spark-c3', 'IO9', 'usb-power-1', 'CTRL', '#22c55e'),
-      makeWire('w-sp-rst', 'spark-c3', 'RST', 'usb-power-1', 'RST', '#94a3b8'),
-      makeWire('w-ch-gnd', 'spark-c3', 'GND', 'ch343p-1', 'GND', '#475569'),
-      makeWire('w-ch-tx', 'spark-c3', 'RXD', 'ch343p-1', 'TX', '#3b82f6'),
-      makeWire('w-ch-rx', 'spark-c3', 'TXD', 'ch343p-1', 'RX', '#10b981'),
+      makeWire('w-sp-gnd', 'spark-c3', 'GND', 'bme690-1', 'GND', '#475569'),
+      makeWire('w-sp-vcc', 'spark-c3', '3V3', 'bme690-1', 'VCC', '#ef4444'),
+      makeWire('w-sp-sda', 'spark-c3', 'IO8', 'bme690-1', 'SDA', '#eab308'),
+      makeWire('w-sp-scl', 'spark-c3', 'IO2', 'bme690-1', 'SCL', '#22c55e'),
+      makeWire('w-sp-gnd2', 'bme690-1', 'GND_R', 'imu-1', 'GND', '#475569'),
+      makeWire('w-sp-vcc2', 'bme690-1', 'VCC_R', 'imu-1', 'VCC', '#ef4444'),
+      makeWire('w-sp-sda2', 'bme690-1', 'SDA_R', 'imu-1', 'SDA', '#eab308'),
+      makeWire('w-sp-scl2', 'bme690-1', 'SCL_R', 'imu-1', 'SCL', '#22c55e'),
     ],
-    code: `#include <Arduino.h>
+    code: `# YYStudio Spark-C3 + BME690 + IMU Compact Sensor Node (MicroPython)
+# I2C pins on Spark-C3 2x4 header: SDA = IO8, SCL = IO2 · USR LED = IO18
 
-// YYStudio Spark-C3 + USB Power Relay Module (ESPC3 Relay V01)
-// Active-LOW PC817 optocoupler: IO9 LOW = Relay ON (5V USB-A), HIGH = OFF
-constexpr int POWER_PIN = 9;
-constexpr int USER_LED_PIN = 18; // Spark-C3 onboard blue LED
+import machine
+import time
 
-void setup() {
-  Serial.begin(115200);
-  pinMode(POWER_PIN, OUTPUT);
-  pinMode(USER_LED_PIN, OUTPUT);
-  digitalWrite(POWER_PIN, HIGH);
-  Serial.println("YYStudio Spark-C3 + USB Power Relay ready");
-}
+usr_led = machine.Pin(18, machine.Pin.OUT)
+i2c = machine.I2C(0, scl=machine.Pin(2), sda=machine.Pin(8), freq=100000)
 
-void loop() {
-  digitalWrite(POWER_PIN, LOW);
-  digitalWrite(USER_LED_PIN, HIGH);
-  Serial.println("USB Power ON\\trelay: 1");
-  delay(2000);
-
-  digitalWrite(POWER_PIN, HIGH);
-  digitalWrite(USER_LED_PIN, LOW);
-  Serial.println("USB Power OFF\\trelay: 0");
-  delay(2000);
-}
+step = 0
+while True:
+    step += 1
+    usr_led.value(step % 2)
+    found = [hex(a) for a in i2c.scan()]
+    print("step={} Spark-C3 I2C devices: {}".format(step, found))
+    time.sleep(1.5)
 `,
   },
 ];

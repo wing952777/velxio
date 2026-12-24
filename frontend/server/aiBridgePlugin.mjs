@@ -55,9 +55,8 @@ export const YY_BRIDGE_HARDWARE = Object.freeze({
       chip: 'ESP32-C3 (RISC-V)',
       fqbn: 'esp32:esp32:esp32c3',
       i2c: { sda: 'IO8 (GPIO8)', scl: 'IO2 (GPIO2)' },
-      header2x4: ['RXD(GPIO20)', 'IO9(GPIO9)', '3V3', 'RST', 'GND', 'IO2(GPIO2)', 'IO8(GPIO8)', 'TXD(GPIO21)'],
+      header2x4: ['RXD(GPIO20)', 'IO9(GPIO9)', 'IO2(GPIO2)', 'GND', '3V3', 'RST', 'IO8(GPIO8)', 'TXD(GPIO21)'],
       usrLed: 'GPIO18',
-      relayPin: 'IO9 (active-LOW)',
     },
   ],
   modules: [
@@ -67,13 +66,10 @@ export const YY_BRIDGE_HARDWARE = Object.freeze({
     { id: 'yy-fpc-sht30', alias: 'fpc-sht30', name: 'FPC-SHT30 Flexible Probe (0x44)', vcc: '2.15-5.5V' },
     { id: 'yy-fpc-sht40', alias: 'fpc-sht40', name: 'FPC-SHT40 Flexible Probe (0x44)', vcc: '1.08-3.6V MAX (NEVER 5V!)' },
     { id: 'yy-fpc-opt3001', alias: 'fpc-opt3001', name: 'FPC-OPT3001 Ambient Light Probe (0x44 + INT)', vcc: '1.6-3.6V MAX (NEVER 5V!)' },
-    { id: 'yy-usb-power-module', alias: 'usb-power-module', name: 'USB Power Relay Module (ESPC3 Relay V01, IO9 active-LOW)', vcc: '3.3V' },
-    { id: 'yy-ch343p', alias: 'ch343p', name: 'CH343P High-Speed USB-UART Programmer (3.3V/5V VIO)', vcc: '3.3V/5V' },
-    { id: 'yy-tiny-serial', alias: 'tiny-serial', name: 'Tiny Serial (FTDI FT230XQ, +5V power / 3.3V IO)', vcc: '5V' },
   ],
   examples: [
     'yy-c003-mpy-lab',
-    'yy-spark-mpy-thermostat',
+    'yy-spark-mpy-sht40',
     'yy-c003-imu',
     'yy-c003-bme690',
     'yy-c003-svm41',
@@ -81,7 +77,7 @@ export const YY_BRIDGE_HARDWARE = Object.freeze({
     'yy-c003-fpc-sht40',
     'yy-c003-fpc-opt3001',
     'yy-c003-multi-sensor',
-    'yy-spark-usb-power',
+    'yy-spark-bme690',
   ],
 });
 

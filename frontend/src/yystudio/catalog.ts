@@ -1,9 +1,8 @@
 /**
  * YYStudio Official Hardware Catalog for Velxio + ESP-EMU.
  *
- * Exclusively defines YYStudio's 2 official development boards and 9 official
- * sensor/companion modules so the Velxio workbench stays 100% focused on
- * YYStudio hardware.
+ * Strictly exposes YYStudio's 2 official ESP32-C3 development boards and
+ * 6 official electronic sensor modules (no USB programmers/dongles or tools).
  */
 
 import type { ComponentMetadata } from '../types/component-metadata';
@@ -23,9 +22,6 @@ export const YY_MODULE_IDS = [
   'yy-fpc-sht30',
   'yy-fpc-sht40',
   'yy-fpc-opt3001',
-  'yy-usb-power-module',
-  'yy-ch343p',
-  'yy-tiny-serial',
 ] as const;
 export type YYModuleId = (typeof YY_MODULE_IDS)[number];
 
@@ -37,7 +33,7 @@ export const YY_MICROPYTHON_FIRMWARE_URL = yyAssetUrl(
 
 export const YY_DEFAULT_DEMO_FIRMWARE: Record<YYBoardKind, string> = {
   'esp32-c3-tft-devkit': yyAssetUrl('playground-runtime/arduino-demo.bin'),
-  'spark-c3': yyAssetUrl('yystudio/firmware/SparkC3-ExampleUsage_20250930_0x0.bin'),
+  'spark-c3': yyAssetUrl('playground-runtime/arduino-demo.bin'),
 };
 
 export const YY_SENSOR_DEMO_FIRMWARE: Partial<Record<YYModuleId, string>> = {
@@ -59,15 +55,59 @@ export interface YYModuleSpec {
   docsPath: string;
   vccRange: { min: number; max: number };
   logicFollowsSupply?: boolean;
-  virtualPartType?: 'imu-module' | 'bme690-module' | 'svm41-module' | 'fpc-sht30' | 'fpc-sht40' | 'fpc-opt3001';
+  virtualPartType: 'imu-module' | 'bme690-module' | 'svm41-module' | 'fpc-sht30' | 'fpc-sht40' | 'fpc-opt3001';
   defaultProperties: Record<string, unknown>;
   tags: string[];
   pinCount: number;
   thumbnailSvg: string;
 }
 
-function makeThumb(bg: string, accent: string, title: string, sub: string): string {
-  return `<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="10" width="56" height="44" rx="6" fill="${bg}" stroke="${accent}" stroke-width="1.8"/><circle cx="11" cy="17" r="2.2" fill="#eab308"/><circle cx="53" cy="17" r="2.2" fill="#eab308"/><text x="32" y="33" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#f8fafc">${title}</text><text x="32" y="45" text-anchor="middle" font-family="monospace" font-size="6.5" fill="${accent}">${sub}</text></svg>`;
+function makeGrovePcbThumb(
+  variant: 'imu' | 'bme690' | 'svm41',
+  label: string,
+): string {
+  const detail =
+    variant === 'bme690'
+      ? `<path d="M25 14 A7 7 0 0 0 39 14" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+         <rect x="28" y="14" width="8" height="8" rx="1" fill="#d1d5db" stroke="#4b5563" stroke-width="0.7"/>
+         <circle cx="33.5" cy="17" r="1" fill="#111827"/>`
+      : variant === 'svm41'
+        ? `<path d="M29 14 A5.5 5.5 0 0 0 40 14" fill="none" stroke="#e2e8f0" stroke-width="1.4"/>
+           <rect x="32.5" y="14.5" width="4" height="4" rx="0.6" fill="#111827"/>
+           <rect x="24" y="25" width="11" height="9" rx="1" fill="#111827" stroke="#64748b" stroke-width="0.6"/>
+           <rect x="37" y="34" width="9" height="4.5" rx="0.8" fill="#1f2937" stroke="#facc15" stroke-width="0.7"/>`
+        : `<rect x="26" y="24" width="8" height="8" rx="1" fill="#111827" stroke="#64748b" stroke-width="0.6"/>
+           <rect x="36" y="25" width="5" height="5" rx="0.8" fill="#94a3b8"/>`;
+  return `<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect x="4" y="13" width="56" height="36" rx="4.5" fill="#156c38" stroke="#0c4422" stroke-width="1.4"/>
+    <circle cx="10" cy="19" r="2.3" fill="#0f172a" stroke="#d4af37" stroke-width="1.1"/>
+    <circle cx="54" cy="19" r="2.3" fill="#0f172a" stroke="#d4af37" stroke-width="1.1"/>
+    <circle cx="10" cy="43" r="2.3" fill="#0f172a" stroke="#d4af37" stroke-width="1.1"/>
+    <circle cx="54" cy="43" r="2.3" fill="#0f172a" stroke="#d4af37" stroke-width="1.1"/>
+    <rect x="3.5" y="23" width="9" height="16" rx="1.2" fill="#e8dfc8" stroke="#b8ae96" stroke-width="0.7"/>
+    <rect x="51.5" y="23" width="9" height="16" rx="1.2" fill="#e8dfc8" stroke="#b8ae96" stroke-width="0.7"/>
+    ${detail}
+    <rect x="20" y="42" width="24" height="4.5" rx="0.8" fill="none" stroke="#e2e8f0" stroke-width="0.7" opacity="0.85"/>
+    <text x="32" y="59" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700" fill="#e2e8f0">${label}</text>
+  </svg>`;
+}
+
+function makeFpcProbeThumb(label: string, optical: boolean): string {
+  return `<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <path d="M18 25 H46 L50 20 H59 V40 H50 L46 35 H18 Z" fill="#c77d12" stroke="#854d0e" stroke-width="1.1"/>
+    <circle cx="15" cy="30" r="10.5" fill="#c77d12" stroke="#854d0e" stroke-width="1.2"/>
+    <rect x="10.5" y="25.5" width="9" height="9" rx="1.2" fill="${optical ? '#451a03' : '#1c1917'}" stroke="${optical ? '#fde047' : '#57534e'}" stroke-width="0.9"/>
+    ${optical ? '<rect x="12.5" y="27.5" width="5" height="5" rx="0.6" fill="#d97706" opacity="0.85"/>' : '<circle cx="15" cy="30" r="1.4" fill="#d6d3d1"/>'}
+    <g fill="#facc15">
+      <rect x="51" y="22" width="7" height="1.6" rx="0.4"/>
+      <rect x="51" y="25" width="7" height="1.6" rx="0.4"/>
+      <rect x="51" y="28" width="7" height="1.6" rx="0.4"/>
+      <rect x="51" y="31" width="7" height="1.6" rx="0.4"/>
+      <rect x="51" y="34" width="7" height="1.6" rx="0.4"/>
+      <rect x="51" y="37" width="7" height="1.6" rx="0.4"/>
+    </g>
+    <text x="32" y="57" text-anchor="middle" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700" fill="#fde68a">${label}</text>
+  </svg>`;
 }
 
 export const YY_MODULES: readonly YYModuleSpec[] = [
@@ -79,7 +119,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     shortLabel: 'IMU',
     category: 'sensors',
     description:
-      'YYStudio 9-DoF IMU module: Bosch BMI270 (I²C 0x68) + AUX BMM150 magnetometer (0x10), dual Grove 4P + 6P Pmod (INT1/INT2), 3.3–5.0 V.',
+      'YYStudio 9-DoF IMU module: Bosch BMI270 (I²C 0x68) + AUX BMM150 magnetometer (0x10), dual Grove 4P + 6P Pmod Type-6 (INT1/INT2), 3.3–5.0 V.',
     descriptionZh: 'Bosch BMI270 (0x68) + AUX 级联 BMM150 地磁 (0x10)，双 Grove 4P + Pmod (含 INT1/INT2)，3.3–5 V。',
     docsPath: '/wiki/module-series/imu-module/',
     vccRange: { min: 3.3, max: 5.0 },
@@ -97,7 +137,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     },
     tags: ['yystudio', 'imu', 'bmi270', 'bmm150', '9dof', 'accel', 'gyro', 'mag', 'i2c', '0x68', 'motion'],
     pinCount: 14,
-    thumbnailSvg: makeThumb('#0f172a', '#38bdf8', 'IMU', 'BMI270+BMM150'),
+    thumbnailSvg: makeGrovePcbThumb('imu', 'IMU 9-DoF'),
   },
   {
     id: 'yy-bme690-module',
@@ -121,7 +161,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     },
     tags: ['yystudio', 'bme690', 'bsec3', 'temperature', 'humidity', 'pressure', 'gas', 'air', 'i2c', '0x76', '0x77'],
     pinCount: 12,
-    thumbnailSvg: makeThumb('#0f172a', '#22c55e', 'BME690', '0x76 / 0x77'),
+    thumbnailSvg: makeGrovePcbThumb('bme690', 'BME690'),
   },
   {
     id: 'yy-svm41-module',
@@ -147,7 +187,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     },
     tags: ['yystudio', 'svm41', 'sgp41', 'sht41', 'voc', 'nox', 'air quality', 'gas', 'shdlc', 'i2c', 'uart', '0x6a'],
     pinCount: 12,
-    thumbnailSvg: makeThumb('#111827', '#f59e0b', 'SVM41', 'VOC · NOx'),
+    thumbnailSvg: makeGrovePcbThumb('svm41', 'SVM41'),
   },
   {
     id: 'yy-fpc-sht30',
@@ -168,7 +208,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     },
     tags: ['yystudio', 'fpc', 'sht30', 'temperature', 'humidity', 'probe', 'i2c', '0x44'],
     pinCount: 4,
-    thumbnailSvg: makeThumb('#7c2d12', '#fb923c', 'SHT30', 'FPC · 0x44'),
+    thumbnailSvg: makeFpcProbeThumb('FPC-SHT30', false),
   },
   {
     id: 'yy-fpc-sht40',
@@ -189,7 +229,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     },
     tags: ['yystudio', 'fpc', 'sht40', 'env2', 'temperature', 'humidity', 'probe', 'i2c', '0x44'],
     pinCount: 4,
-    thumbnailSvg: makeThumb('#7c2d12', '#fdba74', 'SHT40', '3.3V · 0x44'),
+    thumbnailSvg: makeFpcProbeThumb('FPC-SHT40', false),
   },
   {
     id: 'yy-fpc-opt3001',
@@ -209,60 +249,7 @@ export const YY_MODULES: readonly YYModuleSpec[] = [
     },
     tags: ['yystudio', 'fpc', 'opt3001', 'light', 'lux', 'ambient', 'int', 'i2c', '0x44'],
     pinCount: 5,
-    thumbnailSvg: makeThumb('#78350f', '#fde047', 'OPT3001', 'Lux + INT'),
-  },
-  {
-    id: 'yy-usb-power-module',
-    tagName: 'yy-usb-power-module',
-    name: 'YYStudio USB Power Relay Module (ESPC3 Relay V01)',
-    nameZh: 'USB Power 模块（Spark-C3 继电器底座）',
-    shortLabel: 'USB Power',
-    category: 'output',
-    description:
-      'YYStudio opto-isolated 5 V USB-A relay carrier for Spark-C3. Driving CTRL (IO9) LOW energizes PC817 + 5 V relay & green OUTPUT LED; includes RESET button.',
-    descriptionZh: 'Spark-C3 配套光耦隔离 5V USB 电源继电器模块，CTRL (IO9) 低电平吸合继电器并点亮绿色 OUTPUT 灯，带复位按键。',
-    docsPath: '/wiki/controller/spark-c3/usb-power',
-    vccRange: { min: 3.0, max: 3.6 },
-    defaultProperties: {},
-    tags: ['yystudio', 'usb power', 'relay', 'spark-c3', 'io9', 'pc817', 'switch', 'actuator'],
-    pinCount: 4,
-    thumbnailSvg: makeThumb('#14532d', '#4ade80', 'USB PWR', 'IO9 Relay'),
-  },
-  {
-    id: 'yy-ch343p',
-    tagName: 'yy-ch343p',
-    name: 'YYStudio CH343P High-Speed USB-UART Programmer',
-    nameZh: 'CH343P 高速下载器',
-    shortLabel: 'CH343P',
-    category: 'communication',
-    description:
-      'YYStudio WCH CH343P USB-TTL programmer (up to 6 Mbps) with switchable 3.3 V / 5 V VIO jumper. Cross-wire TX→RXD (GPIO20), RX→TXD (GPIO21).',
-    descriptionZh: 'WCH CH343P 高速串口下载器，支持 3.3V / 5V 供电切换，适配 Spark-C3 烧录与调试。',
-    docsPath: '/wiki/tools/ch343p/',
-    vccRange: { min: 3.3, max: 5.0 },
-    defaultProperties: {
-      vio: '3.3V',
-    },
-    tags: ['yystudio', 'ch343p', 'uart', 'serial', 'programmer', 'usb-ttl', 'spark-c3'],
-    pinCount: 4,
-    thumbnailSvg: makeThumb('#1e3a8a', '#60a5fa', 'CH343P', 'USB-TTL'),
-  },
-  {
-    id: 'yy-tiny-serial',
-    tagName: 'yy-tiny-serial',
-    name: 'YYStudio Tiny Serial (FT230XQ Debugger)',
-    nameZh: 'Tiny Serial（迷你串口调试线）',
-    shortLabel: 'Tiny Serial',
-    category: 'communication',
-    description:
-      'YYStudio ultra-mini FTDI FT230XQ USB-UART debugger (+5 V VBUS power, 3.3 V IO logic). Warning: do NOT wire +5 V directly to 3.3 V rails.',
-    descriptionZh: 'FTDI FT230XQ 迷你串口工具（+5V 供电 / 3.3V 电平），切勿将 +5V 直连 3.3V 电源轨。',
-    docsPath: '/wiki/tools/tiny-serial/',
-    vccRange: { min: 4.5, max: 5.5 },
-    defaultProperties: {},
-    tags: ['yystudio', 'tiny-serial', 'ft230xq', 'ftdi', 'uart', 'serial', 'debugger'],
-    pinCount: 4,
-    thumbnailSvg: makeThumb('#1e293b', '#38bdf8', 'TinySer', 'FT230XQ'),
+    thumbnailSvg: makeFpcProbeThumb('OPT3001', true),
   },
 ];
 
@@ -305,17 +292,7 @@ export function buildYYComponentMetadataList(): ComponentMetadata[] {
                 description: 'Output VOC/NOx indices immediately (uncheck for authentic 45s warm-up)',
               },
             ]
-          : m.id === 'yy-ch343p'
-            ? [
-                {
-                  name: 'vio',
-                  type: 'string',
-                  defaultValue: '3.3V',
-                  description: 'VCC supply voltage jumper (3.3V recommended for ESP32-C3)',
-                  options: ['3.3V', '5V'],
-                },
-              ]
-            : [],
+          : [],
     defaultValues: { ...m.defaultProperties },
     pinCount: m.pinCount,
     tags: [...m.tags],
@@ -428,11 +405,6 @@ export const YY_COMPONENT_RATINGS: Record<string, ComponentRating> = {
   'yy-fpc-opt3001': {
     label: 'YYStudio FPC-OPT3001 Probe (3.6V MAX)',
     supplyPins: [{ name: 'VCC', absMaxVoltage: 3.6 }],
-    gndPins: ['GND'],
-  },
-  'yy-usb-power-module': {
-    label: 'YYStudio USB Power Relay Module',
-    supplyPins: [{ name: '3V3', absMaxVoltage: 3.6 }],
     gndPins: ['GND'],
   },
 };

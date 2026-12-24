@@ -105,39 +105,24 @@ function autoWireModuleToBoard(
   });
 
   if (boardKind === 'spark-c3') {
-    if (moduleId === 'yy-usb-power-module') {
-      return [
-        mk('3v3', '3V3', '3V3', '#ef4444'),
-        mk('gnd', 'GND', 'GND', '#475569'),
-        mk('ctrl', 'IO9', 'CTRL', '#22c55e'),
-        mk('rst', 'RST', 'RST', '#94a3b8'),
-      ];
-    }
-    if (moduleId === 'yy-ch343p' || moduleId === 'yy-tiny-serial') {
-      return [
-        mk('gnd', 'GND', 'GND', '#475569'),
-        mk('tx', 'RXD', 'TX', '#3b82f6'),
-        mk('rx', 'TXD', 'RX', '#10b981'),
-      ];
-    }
     return [
       mk('vcc', '3V3', 'VCC', '#ef4444'),
       mk('gnd', 'GND', 'GND', '#475569'),
       mk('sda', 'IO8', 'SDA', '#eab308'),
-      mk('scl', 'IO2', 'SCL', '#38bdf8'),
+      mk('scl', 'IO2', 'SCL', '#22c55e'),
     ];
   }
 
   // ESP32-C3 TFT Devkit (C003 V3)
   if (moduleId === 'yy-fpc-sht30' || moduleId === 'yy-fpc-sht40' || moduleId === 'yy-fpc-opt3001') {
     const wires = [
-      mk('vcc', 'FPC_3V3', 'VCC', '#ef4444'),
       mk('gnd', 'FPC_GND', 'GND', '#475569'),
       mk('sda', 'FPC_SDA', 'SDA', '#eab308'),
-      mk('scl', 'FPC_SCL', 'SCL', '#38bdf8'),
+      mk('scl', 'FPC_SCL', 'SCL', '#22c55e'),
+      mk('vcc', 'FPC_3V3', 'VCC', '#ef4444'),
     ];
     if (moduleId === 'yy-fpc-opt3001') {
-      wires.push(mk('int', 'FPC_INT', 'INT', '#a855f7'));
+      wires.push(mk('int', 'FPC_INT', 'INT', '#60a5fa'));
     }
     return wires;
   }
@@ -148,7 +133,7 @@ function autoWireModuleToBoard(
       mk('vcc', '3V3', 'VCC', '#ef4444'),
       mk('gnd', 'GND', 'GND', '#475569'),
       mk('sda', 'GPIO8', 'SDA', '#eab308'),
-      mk('scl', 'GPIO10', 'SCL', '#38bdf8'),
+      mk('scl', 'GPIO10', 'SCL', '#22c55e'),
     ];
   }
 
@@ -157,15 +142,7 @@ function autoWireModuleToBoard(
       mk('gnd', 'GROVE_GND', 'GND', '#475569'),
       mk('vcc', 'GROVE_5V', 'VCC', '#ef4444'),
       mk('sda', 'GROVE_SDA', 'SDA', '#eab308'),
-      mk('scl', 'GROVE_SCL', 'SCL', '#38bdf8'),
-    ];
-  }
-
-  if (moduleId === 'yy-ch343p' || moduleId === 'yy-tiny-serial') {
-    return [
-      mk('gnd', 'GND', 'GND', '#475569'),
-      mk('tx', 'GPIO20', 'TX', '#3b82f6'),
-      mk('rx', 'GPIO21', 'RX', '#10b981'),
+      mk('scl', 'GROVE_SCL', 'SCL', '#22c55e'),
     ];
   }
 
@@ -391,7 +368,7 @@ export const YY_AI_TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'list_hardware',
-      description: 'List all official YYStudio boards (esp32-c3-tft-devkit, spark-c3), 9 modules, and example IDs.',
+      description: 'List all official YYStudio boards (esp32-c3-tft-devkit, spark-c3), 6 sensor modules, and example IDs.',
       parameters: { type: 'object', properties: {} },
     },
   },
@@ -426,9 +403,6 @@ export const YY_AI_TOOL_SCHEMAS = [
               'yy-fpc-sht30',
               'yy-fpc-sht40',
               'yy-fpc-opt3001',
-              'yy-usb-power-module',
-              'yy-ch343p',
-              'yy-tiny-serial',
             ],
           },
           address: { type: 'string', enum: ['0x76', '0x77'] },
@@ -507,8 +481,8 @@ const SYSTEM_PROMPT = `You are the YYStudio Hardware Playground AI Engineer insi
 Strictly work ONLY with YYStudio's official hardware:
 - Boards:
   1. esp32-c3-tft-devkit (C003 V3): SDA=GPIO8, SCL=GPIO10, FPC2 3.3V (FPC_3V3, FPC_GND, FPC_SDA=8, FPC_SCL=10, FPC_INT=7), Grove CON1 5V VBUS (GROVE_5V, GROVE_GND, GROVE_SDA=8, GROVE_SCL=10), TFT BLK=GPIO5.
-  2. spark-c3 (ESP01-C3): 2x4 header RXD=GPIO20, IO9=GPIO9 (USB Power active-LOW relay), 3V3, RST, GND, IO2=GPIO2 (SCL), IO8=GPIO8 (SDA), TXD=GPIO21; onboard Blue USR LED=GPIO18.
-- Modules: yy-imu-module (0x68+0x10), yy-bme690-module (0x76/0x77), yy-svm41-module (0x6A/UART, MUST power from 3V3 header on ESP32-C3!), yy-fpc-sht30 (0x44, 2.15-5.5V), yy-fpc-sht40 (0x44, 3.6V MAX — NEVER 5V!), yy-fpc-opt3001 (0x44 + active-LOW INT, 3.6V MAX — NEVER 5V!), yy-usb-power-module (IO9 active-LOW relay), yy-ch343p, yy-tiny-serial.
+  2. spark-c3 (ESP01-C3): 2x4 header RXD=GPIO20, IO9=GPIO9, 3V3, RST, GND, IO2=GPIO2 (SCL), IO8=GPIO8 (SDA), TXD=GPIO21; onboard Blue USR LED=GPIO18.
+- Modules (6 sensors): yy-imu-module (0x68+0x10), yy-bme690-module (0x76/0x77), yy-svm41-module (0x6A/UART, MUST power from 3V3 header on ESP32-C3!), yy-fpc-sht30 (0x44, 2.15-5.5V), yy-fpc-sht40 (0x44, 3.6V MAX — NEVER 5V!), yy-fpc-opt3001 (0x44 + active-LOW INT, 3.6V MAX — NEVER 5V!).
 Prefer MicroPython when the user wants immediate zero-backend execution in browser ESP-EMU. Reply concisely in the user's language (Chinese or English).`;
 
 export async function checkAiRelayStatus(): Promise<{

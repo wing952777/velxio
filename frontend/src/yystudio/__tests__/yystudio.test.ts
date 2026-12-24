@@ -30,7 +30,7 @@ describe('YYStudio Velxio Fork + ESP-EMU Exclusive Integration', () => {
     sim.boards.forEach((b) => sim.stopBoard(b.id));
   });
 
-  it('exposes ONLY YYStudio 2 official boards and 9 official modules', async () => {
+  it('exposes ONLY YYStudio 2 official boards and 6 official sensor modules (no USB tools)', async () => {
     const proBoards = listProBoards();
     expect(proBoards.map((b) => b.kind)).toEqual([...YY_BOARD_KINDS]);
 
@@ -42,9 +42,20 @@ describe('YYStudio Velxio Fork + ESP-EMU Exclusive Integration', () => {
     await registry.load();
     const compIds = registry.getAllComponents().map((c) => c.id);
     expect(compIds).toEqual([...YY_MODULE_IDS]);
+    expect(compIds.length).toBe(6);
 
-    // Ensure zero third-party boards/components leaked
-    for (const forbidden of ['arduino-uno', 'raspberry-pi-pico', 'raspberry-pi-3', 'stm32-bluepill', 'led', 'dht22']) {
+    // Ensure zero third-party boards/components or excluded USB tools leaked
+    for (const forbidden of [
+      'arduino-uno',
+      'raspberry-pi-pico',
+      'raspberry-pi-3',
+      'stm32-bluepill',
+      'led',
+      'dht22',
+      'yy-usb-power-module',
+      'yy-ch343p',
+      'yy-tiny-serial',
+    ]) {
       expect(compIds).not.toContain(forbidden);
       expect(starterKinds).not.toContain(forbidden);
     }
@@ -184,8 +195,8 @@ describe('YYStudio Velxio Fork + ESP-EMU Exclusive Integration', () => {
     const sw = await executeYYTool('switch_board', { board: 'spark-c3' });
     expect(sw.ok).toBe(true);
 
-    const addRelay = await executeYYTool('add_module', { moduleId: 'usb-power-module' });
-    expect(addRelay.ok).toBe(true);
+    const addBme = await executeYYTool('add_module', { moduleId: 'bme690-module' });
+    expect(addBme.ok).toBe(true);
 
     const addSht = await executeYYTool('add_module', { moduleId: 'yy-fpc-sht40' });
     expect(addSht.ok).toBe(true);
@@ -200,18 +211,18 @@ describe('YYStudio Velxio Fork + ESP-EMU Exclusive Integration', () => {
     expect(state.ok).toBe(true);
     const data = state.data as any;
     expect(data.board).toBe('spark-c3');
-    expect(data.components.map((c: any) => c.type)).toEqual(['yy-usb-power-module', 'yy-fpc-sht40']);
+    expect(data.components.map((c: any) => c.type)).toEqual(['yy-bme690-module', 'yy-fpc-sht40']);
 
     // Verify switched Spark-C3 board has EspEmuBridge attached automatically
     expect(getEsp32Bridge('spark-c3')).toBeInstanceOf(EspEmuBridge);
 
     // Verify Spark-C3 ESP-EMU simulation config resolves IO8 (SDA) & IO2 (SCL)
     const cfg = buildEspEmuSimulationConfig('spark-c3', 'spark-c3');
-    expect(cfg.parts.length).toBe(1);
-    expect(cfg.parts[0].type).toBe('fpc-sht40');
-    expect(cfg.parts[0].pins.SDA).toBe('GPIO8');
-    expect(cfg.parts[0].pins.SCL).toBe('GPIO2');
-    expect(cfg.parts[0].data.temperatureC).toBe(31.5);
+    expect(cfg.parts.length).toBe(2);
+    const shtPart = cfg.parts.find((p) => p.type === 'fpc-sht40')!;
+    expect(shtPart.pins.SDA).toBe('GPIO8');
+    expect(shtPart.pins.SCL).toBe('GPIO2');
+    expect(shtPart.data.temperatureC).toBe(31.5);
   });
 
   it('handles MCP Agent Bridge commands cleanly with YYStudio hardware & legacy aliases', async () => {
@@ -221,7 +232,7 @@ describe('YYStudio Velxio Fork + ESP-EMU Exclusive Integration', () => {
     const hw = await mod.executeBridgeCommand(store, { action: 'list_hardware' });
     expect(hw.ok).toBe(true);
     expect(hw.data.boards.map((b: any) => b.id)).toEqual(['esp32-c3-tft-devkit', 'spark-c3']);
-    expect(hw.data.modules.length).toBe(9);
+    expect(hw.data.modules.length).toBe(6);
 
     const created = await mod.executeBridgeCommand(store, {
       action: 'create_circuit',

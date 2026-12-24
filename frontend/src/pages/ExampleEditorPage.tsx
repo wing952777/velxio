@@ -30,6 +30,7 @@ import { EditorPage } from './EditorPage';
 import { AppHeader } from '../components/layout/AppHeader';
 import { useSEO } from '../utils/useSEO';
 import { starterBoard, starterTitle, starterDescription } from '../data/starters';
+import { yyAssetUrl } from '../yystudio/paths';
 
 const DOMAIN = 'https://velxio.dev';
 
@@ -151,7 +152,7 @@ export const ExampleEditorPage: React.FC = () => {
             Example &quot;{exampleId}&quot; not found.
           </div>
           <a
-            href="/examples"
+            href={yyAssetUrl('examples')}
             style={{
               color: '#4fc3f7',
               textDecoration: 'none',

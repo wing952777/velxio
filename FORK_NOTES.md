@@ -45,7 +45,7 @@ All YYStudio-specific code is isolated in `frontend/src/yystudio/` and `frontend
 - `frontend/src/store/useEditorStore.ts` & `useSimulatorStore.ts`
 - `backend/app/main.py`, `backend/app/api/routes/compile.py`, `backend/app/services/arduino_cli.py`, `backend/requirements.txt` (QEMU simulation workers removed)
 
-## Planned Fork Evolution
+## Fork Evolution Roadmap
 
-- **Phase 1**: Prune catalog strictly to YYStudio's 2 dev boards + 6 sensor modules (remove USB Power relay, CH343P, Tiny Serial) and replace schematic boxes with high-fidelity 2D physical hardware drawings.
-- **Phase 2**: Introduce an interactive 3D workbench layer (Three.js) with pressable 3D hardware buttons and live mid-simulation hot-unplug / hot-replug support in both canvas and ESP-EMU `worker.js`.
+- **Phase 1 (Completed)**: Pruned catalog strictly to YYStudio's 2 dev boards + 6 sensor modules (removed USB Power relay, CH343P, Tiny Serial) and replaced generic boxes with high-fidelity 2D physical PCB & flexible FPC drawings modeled from real YYStudio hardware & CAD drawings.
+- **Phase 2 (Planned)**: Introduce an interactive 3D workbench layer (Three.js) with pressable 3D hardware buttons and live mid-simulation hot-unplug / hot-replug support in both canvas and ESP-EMU `worker.js`.

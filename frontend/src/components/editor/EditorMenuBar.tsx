@@ -28,6 +28,7 @@ import { useThemeMode } from '../../hooks/useTheme';
 import type { ThemeMode } from '../../lib/theme';
 import { LOCALES, LOCALE_META, type Locale } from '../../i18n/config';
 import { getLocaleFromPath, switchLocale } from '../../i18n/path';
+import { yyAssetUrl } from '../../yystudio/paths';
 import {
   getEditingPane,
   setEditingPane,
@@ -207,7 +208,7 @@ export const EditorMenuBar: React.FC = () => {
       optional: true,
     },
     { kind: 'link', href: `${SITE}/docs`, label: t('header.nav.documentation', 'Documentation') },
-    { kind: 'link', href: '/examples', label: t('header.nav.examples', 'Examples') },
+    { kind: 'link', href: yyAssetUrl('examples'), label: t('header.nav.examples', 'Examples') },
     { kind: 'link', href: `${SITE}/pricing`, label: t('header.nav.pricing', 'Pricing') },
     { kind: 'separator' },
     { kind: 'link', href: SITE || '/', label: t('editor.menu.home', 'Velxio Home') },

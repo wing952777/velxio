@@ -98,7 +98,7 @@ export function clearWorkspaceForStarter(): void {
  */
 const PREFERRED_BLINK_EXAMPLE: Record<string, string> = {
   'esp32-c3-tft-devkit': 'yy-c003-mpy-lab',
-  'spark-c3': 'yy-spark-mpy-thermostat',
+  'spark-c3': 'yy-spark-mpy-sht40',
 };
 
 /** Dynamic import keeps the (large) gallery data out of the editor bundle

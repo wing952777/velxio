@@ -141,15 +141,6 @@ export function buildEspEmuSimulationConfig(boardId: string, boardKind: string):
           gpio = g;
           boardPinName = pin;
         }
-      } else if (owner !== startCompId) {
-        // External serial programmer power rails
-        const peer = components.find((c) => c.id === owner);
-        if (peer?.metadataId === 'yy-tiny-serial' && pin === '5V') {
-          voltage = Math.max(voltage ?? 0, 5.0);
-        } else if (peer?.metadataId === 'yy-ch343p' && pin === 'VCC') {
-          const vio = peer.properties?.vio === '5V' ? 5.0 : 3.3;
-          voltage = Math.max(voltage ?? 0, vio);
-        }
       }
 
       for (const next of adj.get(cur) ?? []) {

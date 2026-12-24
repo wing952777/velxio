@@ -8,7 +8,7 @@ export interface StarterExample {
 
 export const STARTER_EXAMPLES: readonly StarterExample[] = [
   { id: 'yy-c003-mpy-lab', board: 'ESP32-C3 TFT Devkit (YYStudio C003)' },
-  { id: 'yy-spark-mpy-thermostat', board: 'Spark-C3 (YYStudio ESP01-C3)' },
+  { id: 'yy-spark-mpy-sht40', board: 'Spark-C3 (YYStudio ESP01-C3)' },
 ];
 
 export function starterBoard(id: string | undefined): string | undefined {

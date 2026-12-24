@@ -55,7 +55,7 @@ export class ComponentRegistry {
   }
 
   private async _doLoad(): Promise<void> {
-    // YYStudio exclusive catalog: expose ONLY YYStudio's 9 official sensor & companion modules.
+    // YYStudio exclusive catalog: expose ONLY YYStudio's 6 official sensor modules.
     this.processMetadata(buildYYComponentMetadataList());
     this.loaded = true;
   }

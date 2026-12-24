@@ -251,7 +251,7 @@ export type BoardType = BoardKind;
 // BoardKind) and the fqbn each board declares. Removed rather than widened —
 // a fifth stale copy of "Velxio has four boards" is not worth keeping.
 
-export const DEFAULT_BOARD_POSITION = { x: 215, y: 40 };
+export const DEFAULT_BOARD_POSITION = { x: 255, y: 36 };
 export const ARDUINO_POSITION = DEFAULT_BOARD_POSITION;
 
 /** The level a pad's own pull gives it with nothing outside on it; none when it floats. */

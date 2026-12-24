@@ -1,14 +1,11 @@
 /**
- * Part simulation registration for YYStudio's 9 official modules.
+ * Part simulation registration for YYStudio's 6 official sensor modules.
  *
- * - 6 virtual sensors (`yy-imu-module`, `yy-bme690-module`, `yy-svm41-module`,
- *   `yy-fpc-sht30`, `yy-fpc-sht40`, `yy-fpc-opt3001`) subscribe to Velxio's
- *   `SensorUpdateRegistry` so dragging sliders in the SensorControlPanel pushes
- *   live stimulus values directly into the running ESP-EMU worker AND refreshes
- *   each module's on-canvas SVG readout.
- * - `yy-usb-power-module` tracks the active-LOW PC817 optocoupler `CTRL` pin
- *   (`IO9 == LOW` energizes the 5V relay & green OUTPUT LED) and wires its
- *   onboard `RST` tactile button to `resetBoard()`.
+ * All 6 virtual sensors (`yy-imu-module`, `yy-bme690-module`, `yy-svm41-module`,
+ * `yy-fpc-sht30`, `yy-fpc-sht40`, `yy-fpc-opt3001`) subscribe to Velxio's
+ * `SensorUpdateRegistry` so dragging sliders in the SensorControlPanel pushes
+ * live stimulus values directly into the running ESP-EMU worker AND refreshes
+ * each module's on-canvas readout badge.
  */
 
 import { PartSimulationRegistry } from '../simulation/parts/PartSimulationRegistry';
@@ -16,8 +13,8 @@ import {
   registerSensorUpdate,
   unregisterSensorUpdate,
 } from '../simulation/SensorUpdateRegistry';
-import { getYYSimState, resetYYBoard } from './storeBridge';
-import { getYYModuleSpec, type YYModuleId } from './catalog';
+import { getYYSimState } from './storeBridge';
+import { getYYModuleSpec, YY_MODULE_IDS, type YYModuleId } from './catalog';
 import { getAllActiveEspEmuBridges } from './EspEmuBridge';
 
 function formatLiveReadout(metadataId: YYModuleId, values: Record<string, number | boolean>): string {
@@ -40,8 +37,6 @@ function formatLiveReadout(metadataId: YYModuleId, values: Record<string, number
       const lux = num('lux', 320);
       return `${lux < 10 ? lux.toFixed(1) : Math.round(lux)} lx`;
     }
-    default:
-      return '';
   }
 }
 
@@ -90,61 +85,9 @@ export function registerYYStudioParts(): void {
   if (partsRegistered) return;
   partsRegistered = true;
 
-  const sensorIds: YYModuleId[] = [
-    'yy-imu-module',
-    'yy-bme690-module',
-    'yy-svm41-module',
-    'yy-fpc-sht30',
-    'yy-fpc-sht40',
-    'yy-fpc-opt3001',
-  ];
-  for (const id of sensorIds) {
+  for (const id of YY_MODULE_IDS) {
     registerVirtualSensorPart(id);
   }
-
-  // USB Power Relay Module (ESPC3 Relay V01): active-LOW PC817 optocoupler on CTRL (IO9)
-  PartSimulationRegistry.register('yy-usb-power-module', {
-    onPinStateChange: (pinName, state, element) => {
-      if (pinName === 'CTRL') {
-        (element as HTMLElement & { relayOn?: boolean }).relayOn = !state;
-      }
-    },
-    attachEvents: (element, simulator, getArduinoPinHelper) => {
-      const el = element as HTMLElement & { relayOn?: boolean };
-      const ctrlPin = getArduinoPinHelper('CTRL');
-      let unsubPin: (() => void) | null = null;
-
-      if (ctrlPin !== null && simulator?.pinManager) {
-        const pm = simulator.pinManager;
-        const apply = (_pin: number, high: boolean) => {
-          el.relayOn = !high;
-        };
-        if (typeof pm.getPinState === 'function') {
-          const initial = pm.getPinState(ctrlPin);
-          // Default pull-up/HIGH keeps relay OFF until firmware drives IO9 LOW
-          el.relayOn = initial === false;
-        }
-        if (typeof pm.onPinChange === 'function') {
-          unsubPin = pm.onPinChange(ctrlPin, apply);
-        }
-      }
-
-      const onResetClick = () => {
-        resetYYBoard();
-      };
-      el.addEventListener('yy-reset-click', onResetClick);
-
-      return () => {
-        unsubPin?.();
-        el.removeEventListener('yy-reset-click', onResetClick);
-        el.relayOn = false;
-      };
-    },
-  });
-
-  // Companion USB-UART tools (passive electrical/serial reference modules)
-  PartSimulationRegistry.register('yy-ch343p', {});
-  PartSimulationRegistry.register('yy-tiny-serial', {});
 }
 
 // Auto-register when loaded via simulation/parts/index.ts
