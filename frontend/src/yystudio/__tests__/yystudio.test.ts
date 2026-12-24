@@ -21,6 +21,7 @@ import { C003_PIN_INFO, SPARK_C3_PIN_INFO } from '../elements/boards';
 import { EspEmuBridge, buildEspEmuSimulationConfig } from '../EspEmuBridge';
 import { YY_EXAMPLE_PRECOMPILED_FIRMWARE, YY_EXAMPLES } from '../examples';
 import { executeYYTool } from '../ai/yyAgentEngine';
+import { useYYBenchStore } from '../benchStore';
 
 const FRONTEND_PUBLIC_DIR = path.resolve(__dirname, '../../../public');
 
@@ -247,5 +248,42 @@ describe('YYStudio Velxio Fork + ESP-EMU Exclusive Integration', () => {
     });
     expect(ex.ok).toBe(true);
     expect(ex.data.exampleId).toBe('yy-c003-mpy-lab');
+  });
+
+  it('tracks live 3D hot-unplug/replug state in benchStore and propagates detached flag into ESP-EMU simulation config', () => {
+    const sim = useSimulatorStore.getState();
+    sim.setComponents([
+      { id: 'opt3001-hot', metadataId: 'yy-fpc-opt3001', x: 16, y: 225, properties: { lux: 480 } },
+    ]);
+    sim.setWires([
+      { id: 'wh1', start: { componentId: 'esp32-c3-tft-devkit', pinName: 'FPC_3V3', x: 0, y: 0 }, end: { componentId: 'opt3001-hot', pinName: 'VCC', x: 0, y: 0 }, waypoints: [], color: '#ef4444' },
+      { id: 'wh2', start: { componentId: 'esp32-c3-tft-devkit', pinName: 'FPC_GND', x: 0, y: 0 }, end: { componentId: 'opt3001-hot', pinName: 'GND', x: 0, y: 0 }, waypoints: [], color: '#475569' },
+      { id: 'wh3', start: { componentId: 'esp32-c3-tft-devkit', pinName: 'FPC_SDA', x: 0, y: 0 }, end: { componentId: 'opt3001-hot', pinName: 'SDA', x: 0, y: 0 }, waypoints: [], color: '#eab308' },
+      { id: 'wh4', start: { componentId: 'esp32-c3-tft-devkit', pinName: 'FPC_SCL', x: 0, y: 0 }, end: { componentId: 'opt3001-hot', pinName: 'SCL', x: 0, y: 0 }, waypoints: [], color: '#22c55e' },
+    ]);
+
+    const bench = useYYBenchStore.getState();
+    bench.setPartDetached('opt3001-hot', false);
+    let cfg = buildEspEmuSimulationConfig('esp32-c3-tft-devkit', 'esp32-c3-tft-devkit');
+    expect(cfg.parts.find((p) => p.id === 'opt3001-hot')?.detached).toBeUndefined();
+
+    // Unplug module mid-run -> marked detached so ESP-EMU replies NACK until re-attached
+    bench.togglePartDetached('opt3001-hot');
+    expect(useYYBenchStore.getState().detachedParts['opt3001-hot']).toBe(true);
+    cfg = buildEspEmuSimulationConfig('esp32-c3-tft-devkit', 'esp32-c3-tft-devkit');
+    expect(cfg.parts.find((p) => p.id === 'opt3001-hot')?.detached).toBe(true);
+
+    // Replug module -> cleared
+    bench.togglePartDetached('opt3001-hot');
+    expect(useYYBenchStore.getState().detachedParts['opt3001-hot']).toBeUndefined();
+
+    // Verify worker.js ships runtime part_detach & part_attach + powerCycle handlers
+    const workerSrc = fs.readFileSync(
+      path.join(FRONTEND_PUBLIC_DIR, 'playground-runtime/worker.js'),
+      'utf8',
+    );
+    expect(workerSrc).toContain("case 'part_detach':");
+    expect(workerSrc).toContain("case 'part_attach':");
+    expect(workerSrc).toContain('part.powerCycle()');
   });
 });

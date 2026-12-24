@@ -48,4 +48,4 @@ All YYStudio-specific code is isolated in `frontend/src/yystudio/` and `frontend
 ## Fork Evolution Roadmap
 
 - **Phase 1 (Completed)**: Pruned catalog strictly to YYStudio's 2 dev boards + 6 sensor modules (removed USB Power relay, CH343P, Tiny Serial) and replaced generic boxes with high-fidelity 2D physical PCB & flexible FPC drawings modeled from real YYStudio hardware & CAD drawings.
-- **Phase 2 (Planned)**: Introduce an interactive 3D workbench layer (Three.js) with pressable 3D hardware buttons and live mid-simulation hot-unplug / hot-replug support in both canvas and ESP-EMU `worker.js`.
+- **Phase 2 (Completed)**: Added lazy-loaded Three.js 3D interactive hardware workbench (`src/yystudio/bench3d/`) with true-scale PBR models, pressable 3D `RST` / `BOT` tactile buttons, clickable SVM41 `SW1` switch, live mid-simulation hot-unplug / hot-replug animation, and ESP-EMU `worker.js` `part_detach` / `part_attach` + `powerCycle()` runtime bus NACK/recovery support.

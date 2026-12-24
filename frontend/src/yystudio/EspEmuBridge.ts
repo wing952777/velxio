@@ -22,6 +22,7 @@ import {
 } from './catalog';
 import { c003PinToNumber, sparkC3PinToNumber } from './elements/boards';
 import { yyAssetUrl } from './paths';
+import { isYYPartDetached, subscribeHotPlug, useYYBenchStore } from './benchStore';
 
 export interface EspEmuSimPart {
   id: string;
@@ -29,6 +30,7 @@ export interface EspEmuSimPart {
   address?: string;
   protocol?: 'i2c' | 'uart';
   instantWarmup?: boolean;
+  detached?: boolean;
   pins: {
     VCC: string | null;
     GND: string | null;
@@ -196,6 +198,7 @@ export function buildEspEmuSimulationConfig(boardId: string, boardKind: string):
       type: spec.virtualPartType,
       pins,
       data: mergedData,
+      ...(isYYPartDetached(comp.id) ? { detached: true } : {}),
     };
 
     if (spec.virtualPartType === 'bme690-module') {
@@ -412,6 +415,16 @@ export class EspEmuBridge extends Esp32Bridge {
     this.worker.postMessage({ type: 'part_update', peer: componentId, data: patch });
   }
 
+  /** Dynamically unplug or replug a virtual sensor while ESP-EMU is running */
+  setPartAttached(componentId: string, attached: boolean, data?: Record<string, number | boolean>): void {
+    if (!this.worker || !this.emuConnected) return;
+    this.worker.postMessage({
+      type: attached ? 'part_attach' : 'part_detach',
+      peer: componentId,
+      ...(attached && data ? { data } : {}),
+    });
+  }
+
   /** Trigger hardware reset inside ESP-EMU */
   triggerHardwareReset(): void {
     if (!this.worker || !this.emuConnected) return;
@@ -485,6 +498,7 @@ export class EspEmuBridge extends Esp32Bridge {
                   ? msg.text
                   : '';
             if (!text) break;
+            useYYBenchStore.getState().recordUartTx(this.boardId);
             if (this.onUartTxBytes) {
               const raw = Uint8Array.from(text, (ch: string) => ch.charCodeAt(0) & 0xff);
               this.onUartTxBytes(0, raw);
@@ -524,9 +538,17 @@ export class EspEmuBridge extends Esp32Bridge {
             if (Array.isArray(msg.gpio) || ArrayBuffer.isView(msg.gpio)) {
               this._processGpioState(msg.gpio as ArrayLike<number>);
             }
-            if (Array.isArray(msg.busEvents) && this.onI2cTransaction) {
+            if (Array.isArray(msg.busEvents)) {
+              const bench = useYYBenchStore.getState();
               for (const ev of msg.busEvents) {
-                if (ev?.bus === 'i2c' && ev?.address) {
+                if (ev?.peer) {
+                  bench.recordBusActivity(String(ev.peer), {
+                    ack: Boolean(ev.ack),
+                    address: String(ev.address ?? ''),
+                    bus: ev.bus === 'uart' ? 'uart' : 'i2c',
+                  });
+                }
+                if (ev?.bus === 'i2c' && ev?.address && this.onI2cTransaction) {
                   const addrNum = Number.parseInt(String(ev.address), 16);
                   if (Number.isFinite(addrNum)) {
                     this.onI2cTransaction(addrNum, [], ev.peer ? String(ev.peer) : undefined);
@@ -598,3 +620,11 @@ export class EspEmuBridge extends Esp32Bridge {
     this.hasInitialGpio = true;
   }
 }
+
+// Forward live 3D/2D hot-unplug & hot-replug actions immediately into all running ESP-EMU workers
+subscribeHotPlug((componentId, attached) => {
+  const latestData = attached ? getLastSensorValues(componentId) : undefined;
+  for (const bridge of getAllActiveEspEmuBridges()) {
+    bridge.setPartAttached(componentId, attached, latestData);
+  }
+});

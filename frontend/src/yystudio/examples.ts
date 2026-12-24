@@ -82,7 +82,7 @@ export const YY_EXAMPLES: ExampleProject[] = [
     ],
     code: `# YYStudio ESP32-C3 TFT Devkit · Browser MicroPython Sensor Lab
 # Zero install needed — click Run to execute directly in browser ESP-EMU!
-# Click FPC-OPT3001 or BME690 while running to adjust live sensor sliders.
+# Switch to 3D mode to press RST/BOT buttons or unplug/replug sensors live!
 
 import machine
 import time
@@ -91,28 +91,38 @@ blk = machine.Pin(5, machine.Pin.OUT)
 blk.value(1)
 
 i2c = machine.I2C(0, scl=machine.Pin(10), sda=machine.Pin(8), freq=100000)
-found = i2c.scan()
-print("YYStudio I2C Bus Scan:", [hex(a) for a in found])
-
-if 0x44 in found:
-    # Configure OPT3001 continuous auto-range mode (0xCE10)
-    i2c.writeto_mem(0x44, 0x01, bytes([0xCE, 0x10]))
-
-if 0x76 in found:
-    chip_id = i2c.readfrom_mem(0x76, 0xD0, 1)[0]
-    print("BME690 (0x76) Chip ID:", hex(chip_id))
+opt_ready = False
 
 step = 0
 while True:
     step += 1
     blk.value(step % 2)
+    found = i2c.scan()
+
+    # OPT3001 (0x44) — handles live hot-unplug & replug gracefully
     if 0x44 in found:
-        raw = i2c.readfrom_mem(0x44, 0x00, 2)
-        word = (raw[0] << 8) | raw[1]
-        lux = 0.01 * (1 << ((word >> 12) & 0x0F)) * (word & 0x0FFF)
-        print("step={} lux={:.2f} lx blk={}".format(step, lux, blk.value()))
+        try:
+            if not opt_ready:
+                i2c.writeto_mem(0x44, 0x01, bytes([0xCE, 0x10]))
+                opt_ready = True
+                print("[HOT-PLUG] FPC-OPT3001 (0x44) connected & configured")
+            raw = i2c.readfrom_mem(0x44, 0x00, 2)
+            word = (raw[0] << 8) | raw[1]
+            lux = 0.01 * (1 << ((word >> 12) & 0x0F)) * (word & 0x0FFF)
+            lux_str = "{:.2f} lx".format(lux)
+        except OSError:
+            opt_ready = False
+            lux_str = "UNPLUGGED (NACK)"
     else:
-        print("step={} blk={}".format(step, blk.value()))
+        if opt_ready:
+            print("[HOT-PLUG] FPC-OPT3001 (0x44) unplugged!")
+            opt_ready = False
+        lux_str = "UNPLUGGED"
+
+    bme_str = "0x76 OK" if 0x76 in found else "UNPLUGGED"
+    print("step={} bus={} opt3001={} bme690={} blk={}".format(
+        step, [hex(a) for a in found], lux_str, bme_str, blk.value()
+    ))
     time.sleep_ms(700)
 `,
   },
@@ -146,28 +156,30 @@ while True:
       makeWire('w-sht-scl', 'spark-c3', 'IO2', 'sht40-1', 'SCL', '#22c55e'),
     ],
     code: `# YYStudio Spark-C3 + FPC-SHT40 (Browser MicroPython)
-# Click FPC-SHT40 while running and drag Temperature across 28.0 C
-# to watch the blue Spark-C3 onboard USR LED (IO18) toggle ON/OFF!
+# Switch to 3D mode to adjust Temperature or unplug/replug FPC-SHT40 live!
 
 import machine
 import time
 
 usr_led = machine.Pin(18, machine.Pin.OUT)  # Blue Spark-C3 onboard LED
 i2c = machine.I2C(0, scl=machine.Pin(2), sda=machine.Pin(8), freq=100000)
-print("Spark-C3 I2C Bus Scan:", [hex(a) for a in i2c.scan()])
 
 while True:
-    i2c.writeto(0x44, bytes([0xFD]))
-    time.sleep_ms(20)
-    raw = i2c.readfrom(0x44, 6)
-    st = (raw[0] << 8) | raw[1]
-    srh = (raw[3] << 8) | raw[4]
-    temp_c = -45.0 + 175.0 * st / 65535.0
-    rh = max(0.0, min(100.0, -6.0 + 125.0 * srh / 65535.0))
+    try:
+        i2c.writeto(0x44, bytes([0xFD]))
+        time.sleep_ms(20)
+        raw = i2c.readfrom(0x44, 6)
+        st = (raw[0] << 8) | raw[1]
+        srh = (raw[3] << 8) | raw[4]
+        temp_c = -45.0 + 175.0 * st / 65535.0
+        rh = max(0.0, min(100.0, -6.0 + 125.0 * srh / 65535.0))
 
-    alert = 1 if temp_c >= 28.0 else 0
-    usr_led.value(alert)
-    print("temp={:.2f}C rh={:.1f}% alert_led={}".format(temp_c, rh, "ON" if alert else "OFF"))
+        alert = 1 if temp_c >= 28.0 else 0
+        usr_led.value(alert)
+        print("temp={:.2f}C rh={:.1f}% alert_led={}".format(temp_c, rh, "ON" if alert else "OFF"))
+    except OSError:
+        usr_led.value(0)
+        print("[HOT-PLUG] FPC-SHT40 (0x44) unplugged (I2C NACK)")
     time.sleep_ms(700)
 `,
   },

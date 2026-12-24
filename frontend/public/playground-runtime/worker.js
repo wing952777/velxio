@@ -30,6 +30,7 @@ const MAX_BUS_EVENTS_PER_SNAPSHOT = 48;
 let lastSnapshot = 0;
 let memWatch = null;
 let virtualParts = new Map();
+let detachedParts = new Set();
 let busEventsBuffer = [];
 let pendingUartFeedQueue = [];
 
@@ -149,8 +150,9 @@ function recordBusEvent(entry) {
     busEventsBuffer.push(entry);
 }
 
-function syncPartGpioOutputs(part) {
+function syncPartGpioOutputs(part, peer = '') {
     if (!emulator || !part || typeof part.gpioOutputs !== 'function') return;
+    if (peer && detachedParts.has(peer)) return;
     for (const out of part.gpioOutputs()) {
         if (Number.isInteger(out.pin) && out.pin >= 0 && out.pin < 32) {
             emulator.gpio_set_input(out.pin, Boolean(out.high));
@@ -158,9 +160,20 @@ function syncPartGpioOutputs(part) {
     }
 }
 
+function releasePartGpioOutputs(part) {
+    if (!emulator || !part || typeof part.gpioOutputs !== 'function') return;
+    for (const out of part.gpioOutputs()) {
+        if (Number.isInteger(out.pin) && out.pin >= 0 && out.pin < 32) {
+            // Release open-drain / active-LOW sensor interrupt pins back to pulled-up HIGH
+            emulator.gpio_set_input(out.pin, true);
+        }
+    }
+}
+
 function syncAllPartGpioOutputs() {
-    for (const part of virtualParts.values()) {
-        syncPartGpioOutputs(part);
+    for (const [peer, part] of virtualParts.entries()) {
+        if (detachedParts.has(peer)) releasePartGpioOutputs(part);
+        else syncPartGpioOutputs(part, peer);
     }
 }
 
@@ -188,8 +201,11 @@ function serviceVirtualPart() {
             if (message.simTimeNs !== undefined) part.setNow(message.simTimeNs);
             if (message.isReset) part.powerCycle();
             if (message.i2c) {
-                const result = part.i2c(message.i2c);
-                syncPartGpioOutputs(part);
+                const isDetached = detachedParts.has(peer);
+                const result = isDetached
+                    ? { ack: false, data: new Uint8Array() }
+                    : part.i2c(message.i2c);
+                if (!isDetached) syncPartGpioOutputs(part, peer);
                 if (!peer.startsWith('__passive_')) {
                     recordBusEvent({
                         tUs: Math.round((message.i2c.simTimeNs || 0) / 1000) || emulatedTimeUs(),
@@ -199,9 +215,12 @@ function serviceVirtualPart() {
                         writeLen: message.i2c.write.length,
                         readLen: message.i2c.readLength,
                         ack: Boolean(result.ack),
-                        preview: message.i2c.write.length
-                            ? `W:${formatHexPreview(message.i2c.write)}`
-                            : `R:${formatHexPreview(result.data)}`,
+                        detached: isDetached,
+                        preview: isDetached
+                            ? 'UNPLUGGED (NACK)'
+                            : message.i2c.write.length
+                                ? `W:${formatHexPreview(message.i2c.write)}`
+                                : `R:${formatHexPreview(result.data)}`,
                     });
                 }
                 emulator.cosim_push_inbound(
@@ -210,8 +229,11 @@ function serviceVirtualPart() {
                 );
                 emulator.cosim_service();
             } else if (message.uart && typeof part.uart === 'function') {
-                const response = part.uart(message.uart.data, message.uart.simTimeNs);
-                syncPartGpioOutputs(part);
+                const isDetached = detachedParts.has(peer);
+                const response = isDetached
+                    ? new Uint8Array()
+                    : part.uart(message.uart.data, message.uart.simTimeNs);
+                if (!isDetached) syncPartGpioOutputs(part, peer);
                 recordBusEvent({
                     tUs: Math.round((message.uart.simTimeNs || 0) / 1000) || emulatedTimeUs(),
                     peer,
@@ -220,7 +242,8 @@ function serviceVirtualPart() {
                     writeLen: message.uart.data.length,
                     readLen: response.length,
                     ack: response.length > 0,
-                    preview: `TX:${formatHexPreview(message.uart.data)}`,
+                    detached: isDetached,
+                    preview: isDetached ? 'UNPLUGGED' : `TX:${formatHexPreview(message.uart.data)}`,
                 });
                 if (response.length) {
                     emulator.cosim_push_inbound(peer, makeUartReply(response, message.uart.simTimeNs));
@@ -228,10 +251,10 @@ function serviceVirtualPart() {
                 }
             }
         } else {
-            for (const part of virtualParts.values()) {
+            for (const [peer, part] of virtualParts.entries()) {
                 if (message.simTimeNs !== undefined) part.setNow(message.simTimeNs);
                 if (message.isReset) part.powerCycle();
-                syncPartGpioOutputs(part);
+                if (!detachedParts.has(peer)) syncPartGpioOutputs(part, peer);
             }
         }
         frames += 1;
@@ -261,6 +284,7 @@ function normalizePartEntries(config) {
 
 function setupVirtualPart(config) {
     virtualParts = new Map();
+    detachedParts = new Set();
     busEventsBuffer = [];
     if (!config || typeof config !== 'object') return;
     const entries = normalizePartEntries(config);
@@ -272,6 +296,9 @@ function setupVirtualPart(config) {
         if (!driver || !driver.validate(entry.config)) continue;
         const part = driver.createPart(entry.config);
         virtualParts.set(entry.peer, part);
+        if (entry.config.detached) {
+            detachedParts.add(entry.peer);
+        }
         registrations.push([
             entry.peer,
             driver.createRegistration({ ...entry.config, peerName: entry.peer }),
@@ -495,8 +522,37 @@ onmessage = function(e) {
             const part = virtualParts.get(peer);
             if (part && typeof part.setData === 'function') {
                 part.setData(msg.data || {});
-                syncPartGpioOutputs(part);
+                if (!detachedParts.has(peer)) syncPartGpioOutputs(part, peer);
                 postMessage({ type: 'part_updated', peer, state: typeof part.state === 'function' ? part.state() : {} });
+            }
+            break;
+        }
+
+        case 'part_detach': {
+            const peer = String(msg.peer || '');
+            if (peer && virtualParts.has(peer)) {
+                detachedParts.add(peer);
+                releasePartGpioOutputs(virtualParts.get(peer));
+                postMessage({ type: 'part_connection', peer, connected: false });
+                sendSnapshot(true);
+            }
+            break;
+        }
+
+        case 'part_attach': {
+            const peer = String(msg.peer || '');
+            if (peer && virtualParts.has(peer)) {
+                detachedParts.delete(peer);
+                const part = virtualParts.get(peer);
+                if (part && typeof part.powerCycle === 'function') {
+                    part.powerCycle();
+                }
+                if (msg.data && part && typeof part.setData === 'function') {
+                    part.setData(msg.data);
+                }
+                syncPartGpioOutputs(part, peer);
+                postMessage({ type: 'part_connection', peer, connected: true });
+                sendSnapshot(true);
             }
             break;
         }

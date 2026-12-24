@@ -61,6 +61,7 @@ export default defineConfig(() => {
             ],
             'mcu-emulators': ['avr8js', 'rp2040js'],
             'wokwi-elements': ['@wokwi/elements'],
+            'three-bench': ['three'],
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           },
         },

@@ -45,6 +45,9 @@ import {
   connectVelxioAgentBridge,
   type AgentActivityEvent,
 } from '../yystudio/ai/yyAgentEngine';
+import { useYYBenchStore } from '../yystudio/benchStore';
+
+const YYBench3D = React.lazy(() => import('../yystudio/bench3d/YYBench3D'));
 import '../App.css';
 import '../components/editor/Workspace.css';
 
@@ -118,6 +121,8 @@ export const EditorPage: React.FC = () => {
   const [starRound, setStarRound] = useState<1 | 2>(1);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const benchViewMode = useYYBenchStore((s) => s.viewMode);
+  const setBenchViewMode = useYYBenchStore((s) => s.setViewMode);
   const [bridgeConnected, setBridgeConnected] = useState(false);
   const [lastAgentActivity, setLastAgentActivity] = useState<AgentActivityEvent | null>(null);
 
@@ -645,6 +650,54 @@ export const EditorPage: React.FC = () => {
               setCompileLogs={setCompileLogs}
               rightSlot={
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 4 }}>
+                  <div
+                    role="group"
+                    aria-label="2D / 3D Workbench Mode"
+                    style={{
+                      display: 'inline-flex',
+                      borderRadius: 6,
+                      overflow: 'hidden',
+                      border: '1px solid var(--wb-7)',
+                      background: 'var(--wb-3)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      data-testid="yy-mode-2d"
+                      onClick={() => setBenchViewMode('2d')}
+                      title="2D 实物布线视图"
+                      style={{
+                        border: 'none',
+                        padding: '0 8px',
+                        height: 26,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: benchViewMode === '2d' ? '#0284c7' : 'transparent',
+                        color: benchViewMode === '2d' ? '#fff' : 'var(--wb-10)',
+                      }}
+                    >
+                      2D
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="yy-mode-3d"
+                      onClick={() => setBenchViewMode('3d')}
+                      title="3D 实体交互工作台（按键按压 + 运行中热拔插模块）"
+                      style={{
+                        border: 'none',
+                        padding: '0 8px',
+                        height: 26,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: benchViewMode === '3d' ? '#0284c7' : 'transparent',
+                        color: benchViewMode === '3d' ? '#fff' : 'var(--wb-10)',
+                      }}
+                    >
+                      3D
+                    </button>
+                  </div>
                   <button
                     type="button"
                     className="tb-btn"
@@ -888,6 +941,29 @@ export const EditorPage: React.FC = () => {
         >
           <div style={{ flex: 1, overflow: 'hidden', position: 'relative', minHeight: 0 }}>
             <SimulatorCanvas headerSlot={!isMobile ? canvasHeaderSlot : null} />
+            {benchViewMode === '3d' && (
+              <React.Suspense
+                fallback={
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 120,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: '#0c1118',
+                      color: '#94a3b8',
+                      fontSize: 13,
+                    }}
+                  >
+                    正在加载 3D 实体工作台…
+                  </div>
+                }
+              >
+                <YYBench3D />
+              </React.Suspense>
+            )}
             {/* Guarded rather than left to `display: none` on the panel: a
                 hidden copy still keeps its 100ms timer running and duplicates
                 the aria-live region a screen reader reads out. */}
